@@ -14,18 +14,20 @@ principles, so all eight stay.
 
 ## Status
 
-Early scaffold (card CN-01). What exists today:
+Early scaffold. What exists today:
 
 - Vite, React 19, strict TypeScript, Zod, Vitest, ESLint and Prettier.
-- A CSS custom-property token layer with a **neutral placeholder** light and dark theme. The final
-  look is not chosen yet; it will be applied through the same tokens later.
-- A scheme switch (light or dark, following the system on the first visit) and a motion toggle
-  (static by default; `prefers-reduced-motion` always forces static). No high-contrast theme.
+- The eight council members in a versioned data file (`public/council.json`), validated with Zod.
+- The shared universal themes: Clay, Nordic and Gloss, plus Neon as an optional fourth, each in
+  light and dark. A theme picker sits next to the light/dark switch and the motion toggle.
+  First-time visitors land in Gloss dark. A saved light/dark choice is kept. Motion is static by
+  default, and `prefers-reduced-motion` always forces static. No high-contrast theme. See
+  `LEARN.md` for how the tokens work.
 - A leak guard (`scripts/leak-guard.mjs`) that fails on secrets, API-key shapes and private terms.
 - GitHub Actions CI: guard, typecheck, lint, tests, build.
 - The disclaimer footer, always visible.
 
-Not built yet: the council data, the answer engine, the card UI and the serverless function.
+Not built yet: the answer engine, the card UI and the serverless function.
 
 ## Develop
 

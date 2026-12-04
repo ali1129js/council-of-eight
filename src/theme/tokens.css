@@ -1,53 +1,29 @@
 /*
- * DESIGN TOKEN LAYER (PLACEHOLDER THEME).
+ * Council token layer. Colour values live in universal.css (Clay, Nordic, Gloss, and
+ * Neon labelled optional). This file only adds app aliases, spacing, and motion rules.
+ * Components must read var(--token) and never hard-code a colour. No high-contrast theme.
  *
- * The light and dark values below are neutral, temporary stand-ins. They are NOT the final look:
- * Ali has not picked his universal themes yet. Until he does (card CN-09), only change colours in
- * this file. Components must read var(--token) and never hard-code a colour, so swapping the
- * theme is a token change, not a rewrite. No high-contrast theme by design.
+ * Usage: set data-theme="clay|nordic|gloss|neon", data-scheme="light|dark" and
+ * data-motion="static|animated" on :root. First-time visitors get Gloss + dark.
  */
 
+@import "./universal.css";
+
 :root {
-  /* Non-colour tokens: shared by every scheme. */
-  --radius: 0.75rem;
-  --radius-pill: 999px;
+  /* Spacing is shared by every theme. */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
   --space-4: 1rem;
   --space-6: 1.5rem;
-  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  /* Motion is static by default: 0ms. data-motion="animated" turns transitions on (see below). */
+  /* Names the scaffold already uses, pointed at the shared tokens. */
+  --font-body: var(--font-sans);
+  --text-muted: var(--muted);
+  --on-accent: var(--primary-fg);
+  --danger: var(--vote-against-fg);
+  --radius-pill: var(--pill-radius);
+  /* Motion is static by default: 0ms. data-motion="animated" turns shorter UI transitions on. */
   --motion-duration: 0ms;
-}
-
-/* Placeholder light scheme. Also the fallback before the script has set data-scheme. */
-:root,
-:root[data-scheme="light"] {
-  color-scheme: light;
-  --bg: #f6f6f7;
-  --surface: #ffffff;
-  --text: #17181a;
-  --text-muted: #50545b;
-  --border: #767b84;
-  --accent: #2c4fa3;
-  --on-accent: #ffffff;
-  --focus: #1a3a8a;
-  --danger: #a3202f;
-}
-
-/* Placeholder dark scheme. */
-:root[data-scheme="dark"] {
-  color-scheme: dark;
-  --bg: #141517;
-  --surface: #1f2124;
-  --text: #ececee;
-  --text-muted: #a9adb4;
-  --border: #7d828b;
-  --accent: #8fa8f0;
-  --on-accent: #0d1117;
-  --focus: #ffd166;
-  --danger: #ff9aa6;
 }
 
 :root[data-motion="animated"] {
@@ -60,4 +36,15 @@
   :root[data-motion="animated"] {
     --motion-duration: 0ms;
   }
+}
+
+/*
+ * Neon cards use a plain surface so long text stays readable. The shared file's --card-bg
+ * for Neon is a KPI gradient; override it here, same compromise as the portfolio.
+ */
+[data-theme="neon"][data-scheme="light"] {
+  --card-bg: var(--surface);
+}
+[data-theme="neon"][data-scheme="dark"] {
+  --card-bg: var(--surface);
 }

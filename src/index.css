@@ -1,3 +1,4 @@
+@import "./theme/fonts.css";
 @import "./theme/tokens.css";
 
 *,
@@ -13,13 +14,15 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--bg);
+  background: var(--page-bg);
+  background-color: var(--bg);
   color: var(--text);
-  font-family: var(--font-body);
+  font-family: var(--font-sans, var(--font-body));
   line-height: 1.5;
 }
 
-button {
+button,
+select {
   font: inherit;
   color: inherit;
 }
@@ -46,8 +49,8 @@ button {
   top: -4rem;
   z-index: 10;
   padding: var(--space-2) var(--space-3);
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--primary-bg);
+  color: var(--primary-fg);
   border-radius: var(--radius);
 }
 .skip-link:focus {
@@ -78,17 +81,35 @@ button {
 }
 .app-title {
   margin: 0;
+  font-family: var(--font-head);
   font-size: 1.75rem;
 }
 .controls {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-3);
+}
+
+.theme-select {
+  height: 2.5rem;
+  max-width: 100%;
+  padding: 0 0.6rem;
+  border-radius: var(--radius-sm, 0.6rem);
+  border: 2px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.theme-select:hover {
+  background: var(--surface-2);
 }
 
 .segmented {
   display: inline-flex;
-  border: 2px solid var(--border);
+  border: 2px solid var(--border-strong);
   border-radius: var(--radius-pill);
   overflow: hidden;
   background: var(--surface);
@@ -102,11 +123,11 @@ button {
   transition: background-color var(--motion-duration) ease;
 }
 .segment + .segment {
-  border-left: 2px solid var(--border);
+  border-left: 2px solid var(--border-strong);
 }
 .segment[aria-pressed="true"] {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--primary-bg);
+  color: var(--primary-fg);
   font-weight: 700;
 }
 .segment:disabled {
@@ -117,33 +138,88 @@ button {
   outline-offset: -3px;
 }
 .toggle {
-  border: 2px solid var(--border);
+  border: 2px solid var(--border-strong);
   border-radius: var(--radius-pill);
   background: var(--surface);
 }
 
-.panel {
+.panel,
+.preview-card {
   padding: var(--space-6);
-  background: var(--surface);
-  border: 2px solid var(--border);
+  background: var(--card-bg, var(--surface));
   border-radius: var(--radius);
-  transition: border-color var(--motion-duration) ease;
+  color: var(--text);
 }
-.panel h2 {
+.panel h2,
+.preview-card h3 {
   margin-top: 0;
+  font-family: var(--font-head);
 }
-.panel p {
+.panel p,
+.preview-card p {
   max-width: 60ch;
 }
 .muted {
   color: var(--text-muted);
 }
 
+.preview-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-6);
+  margin: var(--space-6) 0 0;
+  padding: 0 0 var(--space-6);
+  list-style: none;
+}
+.preview-card h3 {
+  margin-bottom: var(--space-2);
+  font-size: 1.1rem;
+}
+.preview-card p {
+  margin-bottom: 0;
+}
+.pill {
+  display: inline-block;
+  margin-bottom: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.vote-for {
+  background: var(--vote-for-bg);
+  color: var(--vote-for-fg);
+  border: 1px solid var(--vote-for-border);
+  box-shadow: var(--vote-for-shadow);
+}
+.vote-against {
+  background: var(--vote-against-bg);
+  color: var(--vote-against-fg);
+  border: 1px solid var(--vote-against-border);
+  box-shadow: var(--vote-against-shadow);
+}
+.vote-neutral {
+  background: var(--vote-neutral-bg);
+  color: var(--vote-neutral-fg);
+  border: 1px solid var(--vote-neutral-border);
+  box-shadow: var(--vote-neutral-shadow);
+}
+
+@media (max-width: 639px) {
+  .preview-grid {
+    grid-template-columns: 1fr;
+  }
+  .app-title {
+    font-size: 1.5rem;
+  }
+}
+
 .site-footer {
   padding: var(--space-4);
-  border-top: 2px solid var(--border);
+  border-top: 2px solid var(--border-strong);
   background: var(--surface);
   text-align: center;
+  color: var(--text-muted);
 }
 .site-footer p {
   margin: 0;

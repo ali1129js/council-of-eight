@@ -33,7 +33,7 @@ const BANNED_FILE = [
   /\.tiff?$/i,
   /\.raw$/i,
 ];
-const BINARY = /\.(zip|heic|jpe?g|png|webp|gif|tiff?|raw|pdf|ico|woff2?)$/i;
+const BINARY = /\.(zip|heic|jpe?g|png|webp|gif|tiff?|raw|pdf|ico|woff2?|ttf|otf)$/i;
 
 function loadList(f) {
   return fs

@@ -1,0 +1,47 @@
+# LEARN: Council of Eight — theme tokens
+
+How the look of the app is wired, and why the files are split this way.
+
+## 1. One shared token file, one thin app layer
+
+The colours, fonts and the 3D card effect come from the shared universal set (Clay, Nordic,
+Gloss, and Neon labelled optional). `src/theme/universal.css` is a copy of that file. Do not edit
+colours in it by hand: change them in the showcase (`/workspace/showcase/universal-themes`) and
+re-copy. `src/theme/tokens.css` only adds things this app needs: spacing, aliases for older token
+names (`--text-muted` → `--muted`, `--on-accent` → `--primary-fg`, `--danger` →
+`--vote-against-fg`, `--font-body` → `--font-sans`, `--radius-pill` → `--pill-radius`), and the
+`--motion-duration` used by short UI transitions.
+
+Components must read `var(--token)` and never hard-code a colour. Swapping a theme is then a
+token change, not a rewrite of the cards.
+
+## 2. Three attributes on `:root`
+
+The look is chosen with three data attributes, set on the document element:
+
+- `data-theme`: `clay`, `nordic`, `gloss` or `neon`
+- `data-scheme`: `light` or `dark` only (there is no high-contrast scheme)
+- `data-motion`: `static` by default. `animated` is opt-in. `prefers-reduced-motion: reduce`
+  always forces the static state, including the card lift.
+
+A blocking script in `index.html` (`THEME_BOOTSTRAP` in `src/theme/apply.ts`) runs before paint,
+so the first frame is already the right theme. First-time visitors get Gloss + dark. The
+operating system light/dark setting is not followed. A previously saved `council.scheme` value
+is read as it is and never wiped; the theme key (`council.theme`) is only written when the
+visitor picks one.
+
+## 3. The 3D card effect
+
+`.card-3d` is defined in the shared file. At rest the shadow is `5px 5px 5px 5px #000`. Hover or
+focus adds a 15 px lift (only when motion is animated), a `#375A7F` border and glow in light, or
+`#6B85A0` (the same blue, lightened so it meets 3:1) in dark, with a 1 s transition. A 2 px
+transparent border is reserved so hover does not shift the layout.
+
+Neon is the exception: its shared `--card-bg` is a KPI gradient that does not keep long text
+readable, so this app (like the portfolio) paints Neon cards with the plain `--surface`.
+
+## 4. Fonts
+
+Clay uses Nunito and Nordic uses Figtree. Both are SIL Open Font License fonts, self-hosted in
+`public/fonts/` (see `public/fonts/LICENSES.md`). Gloss and Neon use the system stack, so those
+files are only downloaded when the active theme names them.

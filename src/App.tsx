@@ -1,16 +1,37 @@
 import { useEffect, useState } from "react";
-import { loadMotion, loadScheme, saveMotion, saveScheme } from "./lib/prefs";
-import type { Motion, Scheme } from "./lib/prefs";
-import { applyMotion, applyScheme, prefersReducedMotion, systemScheme } from "./theme/apply";
+import { loadMotion, loadScheme, loadTheme, saveMotion, saveScheme, saveTheme } from "./lib/prefs";
+import type { Motion, Scheme, Theme } from "./lib/prefs";
+import { applyMotion, applyScheme, applyTheme, prefersReducedMotion } from "./theme/apply";
 import { MotionToggle } from "./theme/MotionToggle";
 import { SchemeSwitch } from "./theme/SchemeSwitch";
+import { ThemePicker } from "./theme/ThemePicker";
 import { Footer } from "./Footer";
 
+const PREVIEW = [
+  {
+    vote: "For",
+    kind: "vote-for",
+    body: "A short reason sits on the card surface so you can check contrast.",
+  },
+  {
+    vote: "Against",
+    kind: "vote-against",
+    body: "The same card in the Against colour, still on a plain surface.",
+  },
+  {
+    vote: "Neutral",
+    kind: "vote-neutral",
+    body: "Neutral uses its own chip; the card itself stays readable.",
+  },
+] as const;
+
 export function App() {
-  const [scheme, setScheme] = useState<Scheme>(() => loadScheme(systemScheme()));
+  const [theme, setTheme] = useState<Theme>(() => loadTheme());
+  const [scheme, setScheme] = useState<Scheme>(() => loadScheme());
   const [motion, setMotion] = useState<Motion>(() => loadMotion());
   const locked = prefersReducedMotion();
 
+  useEffect(() => applyTheme(theme), [theme]);
   useEffect(() => applyScheme(scheme), [scheme]);
   useEffect(() => applyMotion(motion), [motion]);
 
@@ -23,6 +44,13 @@ export function App() {
         <header className="app-header">
           <h1 className="app-title">Council of Eight</h1>
           <div className="controls">
+            <ThemePicker
+              value={theme}
+              onChange={(next) => {
+                setTheme(next);
+                saveTheme(next);
+              }}
+            />
             <SchemeSwitch
               value={scheme}
               onChange={(next) => {
@@ -41,7 +69,7 @@ export function App() {
           </div>
         </header>
         <main id="main">
-          <section className="panel" aria-labelledby="status-heading">
+          <section className="panel card-3d" aria-labelledby="status-heading">
             <h2 id="status-heading">Coming soon</h2>
             <p>
               Ask a money question and get eight cards, one per investor, plus one decision card.
@@ -49,9 +77,19 @@ export function App() {
               not a quote and not an endorsement.
             </p>
             <p className="muted">
-              Status: scaffold only. The council, the answers and the final look are still to come.
+              Status: scaffold plus the council data file. The answers and the card UI are still to
+              come. The look is the shared theme set: Clay, Nordic and Gloss, with Neon optional.
             </p>
           </section>
+          <ul className="preview-grid">
+            {PREVIEW.map((card) => (
+              <li key={card.vote} className="preview-card card-3d">
+                <span className={`pill ${card.kind}`}>{card.vote}</span>
+                <h3>Sample card</h3>
+                <p>{card.body}</p>
+              </li>
+            ))}
+          </ul>
         </main>
       </div>
       <Footer />

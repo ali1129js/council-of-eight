@@ -5,8 +5,10 @@ import { cleanup } from "@testing-library/react";
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  document.documentElement.removeAttribute("data-theme");
   document.documentElement.removeAttribute("data-scheme");
   document.documentElement.removeAttribute("data-motion");
+  document.documentElement.style.colorScheme = "";
 });
 
 if (!window.matchMedia) {

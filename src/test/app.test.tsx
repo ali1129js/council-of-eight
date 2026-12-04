@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
-import { MOTION_KEY, SCHEME_KEY } from "../lib/prefs";
+import { MOTION_KEY, SCHEME_KEY, THEME_KEY } from "../lib/prefs";
 import { mockMedia } from "./helpers";
 
 afterEach(() => vi.restoreAllMocks());
@@ -18,7 +18,7 @@ describe("App shell", () => {
 
   it("keeps the footer when the user switches scheme", async () => {
     render(<App />);
-    await userEvent.click(screen.getByRole("button", { name: "Dark" }));
+    await userEvent.click(screen.getByRole("button", { name: "Light" }));
     expect(screen.getByRole("contentinfo")).toBeVisible();
   });
 
@@ -29,30 +29,73 @@ describe("App shell", () => {
   });
 });
 
-describe("Scheme switch", () => {
-  it("follows the system on the first visit", () => {
-    mockMedia({ dark: true });
+describe("defaults and migration", () => {
+  it("uses Gloss dark on a first visit, even when the operating system is light", () => {
+    mockMedia({ dark: false });
     render(<App />);
+    expect(document.documentElement.dataset.theme).toBe("gloss");
     expect(document.documentElement.dataset.scheme).toBe("dark");
+    expect(screen.getByRole("combobox", { name: "Theme" })).toHaveValue("gloss");
     expect(screen.getByRole("button", { name: "Dark" })).toHaveAttribute("aria-pressed", "true");
+    expect(localStorage.getItem(THEME_KEY)).toBeNull();
+    expect(localStorage.getItem(SCHEME_KEY)).toBeNull();
   });
 
-  it("defaults to light when the system has no preference", () => {
+  it("keeps a previously saved scheme and does not wipe it", () => {
+    localStorage.setItem(SCHEME_KEY, '"light"');
     render(<App />);
+    expect(document.documentElement.dataset.theme).toBe("gloss");
     expect(document.documentElement.dataset.scheme).toBe("light");
+    expect(localStorage.getItem(SCHEME_KEY)).toBe('"light"');
+    expect(localStorage.getItem(THEME_KEY)).toBeNull();
   });
 
-  it("applies and remembers a choice", async () => {
-    render(<App />);
-    await userEvent.click(screen.getByRole("button", { name: "Dark" }));
-    expect(document.documentElement.dataset.scheme).toBe("dark");
-    expect(localStorage.getItem(SCHEME_KEY)).toBe('"dark"');
-  });
-
-  it("ignores a corrupt saved value", () => {
+  it("ignores a corrupt saved theme or scheme and falls back to the defaults", () => {
+    localStorage.setItem(THEME_KEY, '"khaki"');
     localStorage.setItem(SCHEME_KEY, '"neon"');
     render(<App />);
+    expect(document.documentElement.dataset.theme).toBe("gloss");
+    expect(document.documentElement.dataset.scheme).toBe("dark");
+  });
+});
+
+describe("Theme picker", () => {
+  it("sits next to the scheme switch and offers Clay, Nordic, Gloss and Neon (optional)", () => {
+    render(<App />);
+    const picker = screen.getByRole("combobox", { name: "Theme" });
+    const group = screen.getByRole("group", { name: "Colour scheme" });
+    const toggle = screen.getByRole("button", { name: /Motion: off/ });
+    expect(group.parentElement).toContainElement(picker);
+    expect(group.parentElement).toContainElement(toggle);
+    expect([...picker.querySelectorAll("option")].map((o) => o.textContent)).toEqual([
+      "Clay",
+      "Nordic",
+      "Gloss",
+      "Neon (optional)",
+    ]);
+  });
+
+  it("applies and remembers a theme choice", async () => {
+    render(<App />);
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Theme" }), "clay");
+    expect(document.documentElement.dataset.theme).toBe("clay");
+    expect(localStorage.getItem(THEME_KEY)).toBe('"clay"');
+  });
+
+  it("starts on a saved theme", () => {
+    localStorage.setItem(THEME_KEY, '"nordic"');
+    render(<App />);
+    expect(screen.getByRole("combobox", { name: "Theme" })).toHaveValue("nordic");
+    expect(document.documentElement.dataset.theme).toBe("nordic");
+  });
+});
+
+describe("Scheme switch", () => {
+  it("applies and remembers a choice", async () => {
+    render(<App />);
+    await userEvent.click(screen.getByRole("button", { name: "Light" }));
     expect(document.documentElement.dataset.scheme).toBe("light");
+    expect(localStorage.getItem(SCHEME_KEY)).toBe('"light"');
   });
 });
 

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="gloss" data-scheme="dark" data-motion="static">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -9,6 +9,33 @@
     />
     <meta name="color-scheme" content="light dark" />
     <title>Council of Eight</title>
+    <script>
+      (function () {
+        function read(key, list, fallback) {
+          try {
+            var raw = localStorage.getItem(key);
+            if (raw == null) return fallback;
+            var value = JSON.parse(raw);
+            return list.indexOf(value) >= 0 ? value : fallback;
+          } catch (e) {
+            return fallback;
+          }
+        }
+        var theme = read("council.theme", ["clay", "nordic", "gloss", "neon"], "gloss");
+        var scheme = read("council.scheme", ["light", "dark"], "dark");
+        var motion = read("council.motion", ["static", "animated"], "static");
+        try {
+          if (matchMedia("(prefers-reduced-motion: reduce)").matches) motion = "static";
+        } catch (e) {
+          motion = "static";
+        }
+        var root = document.documentElement;
+        root.dataset.theme = theme;
+        root.dataset.scheme = scheme;
+        root.dataset.motion = motion;
+        root.style.colorScheme = scheme;
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

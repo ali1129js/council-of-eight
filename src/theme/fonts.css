@@ -1,0 +1,21 @@
+/* Self-hosted, SIL OFL fonts (see public/fonts/LICENSES.md). The browser only downloads a
+   face when the active theme uses it: Nunito for Clay, Figtree for Nordic, JetBrains Mono
+   for code. Gloss and Neon use the system stack. */
+@font-face {
+  font-family: "Nunito";
+  src: url("/fonts/Nunito.ttf") format("truetype");
+  font-weight: 200 1000;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Figtree";
+  src: url("/fonts/Figtree.ttf") format("truetype");
+  font-weight: 300 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/JetBrainsMono.ttf") format("truetype");
+  font-weight: 100 800;
+  font-display: swap;
+}
