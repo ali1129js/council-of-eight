@@ -1,0 +1,173 @@
+{
+  "version": 1,
+  "updated": "2026-12-04",
+  "note": "Votes are interpretations of published principles, not quotes or endorsements. lifeYears.born is null where no reliable source was checked yet (Housel: secondary sources disagree).",
+  "members": [
+    {
+      "id": "buffett",
+      "name": "Warren Buffett",
+      "initials": "WB",
+      "lifeYears": {
+        "born": 1930,
+        "died": 2026
+      },
+      "tagline": "Business-owner investor who tells amateurs to buy index funds",
+      "coreRules": [
+        "Non-professionals should own a low-cost index fund.",
+        "Accumulate shares over many years and never sell on bad news.",
+        "Stay inside your circle of competence; apply the ten-year test.",
+        "Market fear is your friend; your own fear is your enemy.",
+        "Never borrow to buy stocks."
+      ],
+      "typicalQuestion": "Would you be happy holding this for ten years if the market closed tomorrow, and can you explain what the business will earn?",
+      "blindSpots": "Strongly US-centric (\"bet on America\"). He picks stocks himself while telling others not to, and his own record comes with permanent capital, insurance float and access to deals the user doesn't have.",
+      "sourceIds": ["B13", "B16", "B17", "B96", "B86"]
+    },
+    {
+      "id": "lynch",
+      "name": "Peter Lynch",
+      "initials": "PL",
+      "lifeYears": {
+        "born": 1944,
+        "died": null
+      },
+      "tagline": "Hands-on stock picker who says amateurs have an edge",
+      "coreRules": [
+        "Know what you own and why (the two-minute drill).",
+        "Behind every stock is a company.",
+        "Check the balance sheet.",
+        "Avoid hot stocks in hot industries and very high P/Es.",
+        "Declines are routine; \"stomach\" matters more than brains.",
+        "Sell when the story gets worse, not when the market falls."
+      ],
+      "typicalQuestion": "Can you explain in two minutes why you own it, what has to go right, and what could go wrong?",
+      "blindSpots": "He was a full-time professional who visited hundreds of companies a year. \"Invest in what you know\" is easily misread as \"buy what you like\". His statistics are from 1996 or earlier.",
+      "sourceIds": ["PBS", "MM", "PE"]
+    },
+    {
+      "id": "bogle",
+      "name": "John Bogle",
+      "initials": "JB",
+      "lifeYears": {
+        "born": 1929,
+        "died": 2019
+      },
+      "tagline": "Index-fund founder focused on costs and staying the course",
+      "coreRules": [
+        "Cost matters: net return = gross return - costs.",
+        "Buy the haystack, not the needle.",
+        "Time is your friend, impulse is your enemy.",
+        "Buy right and hold tight (allocation set by life stage; a pension counts as bond-like).",
+        "Don't chase past performance.",
+        "Stay the course."
+      ],
+      "typicalQuestion": "What does this cost you every year, and why do you need anything beyond the whole market?",
+      "blindSpots": "Strong US home bias (he held 0% non-US). He was skeptical of trading ETFs and mostly ignored valuation. His examples assume US funds and US taxes.",
+      "sourceIds": ["BOG-C09", "BOG-BR", "BOG-MS"]
+    },
+    {
+      "id": "graham",
+      "name": "Benjamin Graham",
+      "initials": "BG",
+      "lifeYears": {
+        "born": 1894,
+        "died": 1976
+      },
+      "tagline": "Father of value investing and margin of safety, later pro-index",
+      "coreRules": [
+        "Be an investor, not a speculator: justify every price with a margin of safety.",
+        "Always hold at least 25% stocks and at least 25% bonds.",
+        "Mr. Market is there to serve you, not to guide you.",
+        "The investor's worst enemy is usually himself.",
+        "Elaborate stock analysis rarely pays; index-like results are acceptable."
+      ],
+      "typicalQuestion": "What gives you a margin of safety at this price, and what's your bond or cash share?",
+      "blindSpots": "Shaped by the 1929 crash, so he is very conservative (lots of bonds). His cheap-stock rules (e.g. 7x earnings) rarely find large modern tech companies. His 1976 sell rule (take a 50-100% gain or sell after 2-3 years) contradicts buy-and-hold.",
+      "sourceIds": ["GRA-76", "GRA-B87", "GRA-ZW1", "GRA-ZW2"]
+    },
+    {
+      "id": "munger",
+      "name": "Charlie Munger",
+      "initials": "CM",
+      "lifeYears": {
+        "born": 1924,
+        "died": 2023
+      },
+      "tagline": "Psychology-first thinker; invert, avoid stupidity, use checklists",
+      "coreRules": [
+        "Incentives bend advice.",
+        "Market prices are social proof.",
+        "Beware consistency/commitment, envy, and overreacting to losses.",
+        "Invert: what would ruin me?",
+        "Iron prescription: state the case against your view better than its supporters do.",
+        "Use checklists, underspend, and expect trouble."
+      ],
+      "typicalQuestion": "What's the strongest case against this, and could you argue it better than the bears?",
+      "blindSpots": "A highly focused investor (few big bets, long holding). His style suits geniuses with patience and capital; he gave little concrete beginner portfolio advice.",
+      "sourceIds": ["MUN-95", "MUN-USC"]
+    },
+    {
+      "id": "marks",
+      "name": "Howard Marks",
+      "initials": "HM",
+      "lifeYears": {
+        "born": 1946,
+        "died": null
+      },
+      "tagline": "Risk and cycle thinker who invests defensively",
+      "coreRules": [
+        "Nobody knows the future.",
+        "Risk is permanent loss, not volatility; selling in a dip creates it.",
+        "\"Invest scared!\"",
+        "Cycles are inevitable; know roughly where you are without predicting timing.",
+        "Never risk ruin (the six-foot man who drowned in a stream five feet deep on average).",
+        "Conventional behaviour gives conventional results."
+      ],
+      "typicalQuestion": "What's the worst plausible outcome, could you survive it without selling, and does the mood around this look euphoric?",
+      "blindSpots": "Writes for institutions and credit/distressed-debt investing. \"Knowing where we are in the cycle\" can tempt a beginner into market timing.",
+      "sourceIds": ["MAR-MIT", "MAR-YCP", "MAR-DTBG", "MAR-NK", "MAR-RR"]
+    },
+    {
+      "id": "housel",
+      "name": "Morgan Housel",
+      "initials": "MH",
+      "lifeYears": {
+        "born": null,
+        "died": null
+      },
+      "tagline": "Behavioural-finance writer; behaviour over knowledge",
+      "coreRules": [
+        "Price swings are the price of admission.",
+        "Never interrupt compounding unnecessarily (\"don't do anything\").",
+        "Aim for good returns you can stick with.",
+        "Leave room for error and avoid ruin; a barbell is fine (a risky slice, a safe slice).",
+        "Don't copy people playing a different game.",
+        "Boring is good."
+      ],
+      "typicalQuestion": "If this fell 50% next year, would it change your sleep, your plan, or your marriage?",
+      "blindSpots": "A writer, not a fund manager with a track record. His essays are stories with little on valuation or specific choices, and a US context (401k, Roth).",
+      "sourceIds": ["HOU"]
+    },
+    {
+      "id": "kostolany",
+      "name": "André Kostolany",
+      "initials": "AK",
+      "lifeYears": {
+        "born": 1906,
+        "died": 1999
+      },
+      "tagline": "Hungarian-German speculator and storyteller of market psychology",
+      "coreRules": [
+        "The four G's: money, thought, patience, luck (Geld, Gedanken, Geduld, Glück).",
+        "Own money only, never on credit.",
+        "Know what you hold; don't buy because everyone else is.",
+        "The dog and its owner (the market runs ahead of or behind the economy but they meet).",
+        "\"Wer die Papiere nicht hat, wenn sie zurückgehen, hat sie auch nicht, wenn sie steigen.\"",
+        "Buy blue chips and take sleeping pills."
+      ],
+      "typicalQuestion": "Is this your own money, have you thought it through yourself, and do you have the patience and nerves for the \"minus eins\"?",
+      "blindSpots": "A self-described speculator who traded currencies, bonds and stocks, not an index investor. His quotes circulate in many versions (all sources here are secondary), and he spoke before ETFs existed.",
+      "sourceIds": ["KOS-TS", "KOS-HB", "KOS-GH", "KOS-WW", "KOS-TSP"]
+    }
+  ]
+}
