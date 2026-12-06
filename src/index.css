@@ -22,7 +22,9 @@ body {
 }
 
 button,
-select {
+select,
+input,
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -161,6 +163,58 @@ select {
 }
 .muted {
   color: var(--text-muted);
+}
+
+.ask-form {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+  max-width: 60ch;
+}
+.field {
+  display: grid;
+  gap: var(--space-2);
+}
+.field label {
+  font-weight: 700;
+}
+.field-help,
+.form-status {
+  margin: 0;
+  color: var(--text-muted);
+}
+.ask-form textarea {
+  width: 100%;
+  min-height: 4.5rem;
+  padding: var(--space-3);
+  border: var(--input-border, 2px solid var(--border-strong));
+  border-radius: var(--radius-sm, 0.6rem);
+  background: var(--input-bg, var(--surface));
+  color: var(--text);
+  box-shadow: var(--input-shadow, none);
+  resize: vertical;
+}
+.btn {
+  justify-self: start;
+  min-height: 2.5rem;
+  padding: var(--space-2) var(--space-4);
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-sm, 0.6rem);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+.btn.primary {
+  background: var(--primary-bg);
+  color: var(--primary-fg);
+  border-color: var(--primary-bg);
+  font-weight: 700;
+  box-shadow: var(--primary-shadow, none);
+}
+@media (max-width: 639px) {
+  .btn {
+    min-height: 2.75rem;
+  }
 }
 
 .preview-grid {

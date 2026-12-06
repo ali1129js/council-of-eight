@@ -5,6 +5,7 @@ import { applyMotion, applyScheme, applyTheme, prefersReducedMotion } from "./th
 import { MotionToggle } from "./theme/MotionToggle";
 import { SchemeSwitch } from "./theme/SchemeSwitch";
 import { ThemePicker } from "./theme/ThemePicker";
+import { AskForm } from "./AskForm";
 import { Footer } from "./Footer";
 
 const PREVIEW = [
@@ -77,9 +78,11 @@ export function App() {
               not a quote and not an endorsement.
             </p>
             <p className="muted">
-              Status: scaffold plus the council data file. The answers and the card UI are still to
-              come. The look is the shared theme set: Clay, Nordic and Gloss, with Neon optional.
+              Status: the council data, the offline mock answers and the prompt rules are in place.
+              The card UI is still to come. The look is the shared theme set: Clay, Nordic and
+              Gloss, with Neon optional.
             </p>
+            <AskForm />
           </section>
           <ul className="preview-grid">
             {PREVIEW.map((card) => (

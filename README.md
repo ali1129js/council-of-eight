@@ -18,6 +18,11 @@ Early scaffold. What exists today:
 
 - Vite, React 19, strict TypeScript, Zod, Vitest, ESLint and Prettier.
 - The eight council members in a versioned data file (`public/council.json`), validated with Zod.
+- A prompt builder that turns that file into the system prompt, with tested guardrails (votes are
+  interpretations, quotation marks only for source text, life years are shown, no buy or sell
+  orders). An optional "Your context" box is sent only with that one request and is not stored.
+- A deterministic offline mock engine and a Zod answer schema for the eight votes and the decision
+  card (the card UI is still to come).
 - The shared universal themes: Clay, Nordic and Gloss, plus Neon as an optional fourth, each in
   light and dark. A theme picker sits next to the light/dark switch and the motion toggle.
   First-time visitors land in Gloss dark. A saved light/dark choice is kept. Motion is static by
@@ -27,7 +32,7 @@ Early scaffold. What exists today:
 - GitHub Actions CI: guard, typecheck, lint, tests, build.
 - The disclaimer footer, always visible.
 
-Not built yet: the answer engine, the card UI and the serverless function.
+Not built yet: the card UI and the serverless function.
 
 ## Develop
 

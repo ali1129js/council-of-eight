@@ -45,3 +45,15 @@ readable, so this app (like the portfolio) paints Neon cards with the plain `--s
 Clay uses Nunito and Nordic uses Figtree. Both are SIL Open Font License fonts, self-hosted in
 `public/fonts/` (see `public/fonts/LICENSES.md`). Gloss and Neon use the system stack, so those
 files are only downloaded when the active theme names them.
+
+## 5. Prompt rules, kept in code and in tests
+
+The system prompt is built from `public/council.json`, not typed out in the UI. Each member block
+carries the name, life years, core rules, typical question, blind spots and source ids. A fixed
+list of guardrail lines is always included: votes are interpretations, quotation marks only for
+text found in the sources, life years are shown, and the model must not give buy or sell orders.
+
+The optional "Your context" box is a separate user-prompt section. If the box is empty, that
+section is omitted. Context is held in memory for that request only: it is not written to
+`localStorage` and it does not go into the system prompt. Tests check the guardrail lines, the
+context rule, and that the built prompt does not contain personal-data markers.
