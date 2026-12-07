@@ -33,6 +33,9 @@ Early scaffold. What exists today:
   `LEARN.md` for how the tokens work.
 - A leak guard (`scripts/leak-guard.mjs`) that fails on secrets, API-key shapes and private terms.
 - GitHub Actions CI: guard, typecheck, lint, tests, build.
+- A local browser check, `npm run e2e`: axe, horizontal overflow and keyboard checks in every theme,
+  light and dark, at 1280 and 390 px. It uses the installed Chrome via `playwright-core` and is
+  not part of CI.
 - The disclaimer footer, always visible.
 
 Not built yet: the serverless function (answers come from the offline sample engine for now).
