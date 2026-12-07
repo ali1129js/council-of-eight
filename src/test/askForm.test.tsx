@@ -22,7 +22,7 @@ describe("Your context box", () => {
       screen.getByLabelText("Your context (optional)"),
       "I already hold a world ETF.",
     );
-    await user.click(screen.getByRole("button", { name: "Prepare this question" }));
+    await user.click(screen.getByRole("button", { name: "Ask the council" }));
     expect(onPrepare).toHaveBeenCalledTimes(1);
     expect(onPrepare).toHaveBeenCalledWith({
       question: "Should I add to an index fund?",
@@ -43,7 +43,7 @@ describe("Your context box", () => {
     const user = userEvent.setup();
     render(<AskForm onPrepare={onPrepare} />);
     await user.type(screen.getByLabelText("Your question"), "Should I add to an index fund?");
-    await user.click(screen.getByRole("button", { name: "Prepare this question" }));
+    await user.click(screen.getByRole("button", { name: "Ask the council" }));
     expect(onPrepare).toHaveBeenCalledWith({ question: "Should I add to an index fund?" });
     expect(screen.getByTestId("ask-status")).toHaveTextContent("No context was added");
   });

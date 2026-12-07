@@ -8,15 +8,18 @@ export interface AskValues {
 
 interface Props {
   onPrepare?: (values: AskValues) => void;
+  /** True while the council is answering or its data is not loaded yet. */
+  busy?: boolean;
 }
 
-export function AskForm({ onPrepare }: Props) {
+export function AskForm({ onPrepare, busy = false }: Props) {
   const [question, setQuestion] = useState("");
   const [context, setContext] = useState("");
   const [status, setStatus] = useState<string | null>(null);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
+    if (busy) return;
     const asked = question.trim();
     if (asked.length === 0) {
       setStatus("Ask a question first.");
@@ -26,8 +29,8 @@ export function AskForm({ onPrepare }: Props) {
     onPrepare?.(extra ? { question: asked, context: extra } : { question: asked });
     setStatus(
       extra
-        ? "The prompt was built on this device. Your context is for this request only and was not stored."
-        : "The prompt was built on this device. No context was added, and nothing was stored.",
+        ? "Question sent. Your context is for this request only and was not stored."
+        : "Question sent. No context was added, and nothing was stored.",
     );
   }
 
@@ -61,8 +64,8 @@ export function AskForm({ onPrepare }: Props) {
           autoComplete="off"
         />
       </div>
-      <button type="submit" className="btn primary">
-        Prepare this question
+      <button type="submit" className="btn primary" disabled={busy} aria-disabled={busy}>
+        Ask the council
       </button>
       {status ? (
         <p className="form-status" role="status" data-testid="ask-status">

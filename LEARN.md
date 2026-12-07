@@ -57,3 +57,35 @@ The optional "Your context" box is a separate user-prompt section. If the box is
 section is omitted. Context is held in memory for that request only: it is not written to
 `localStorage` and it does not go into the system prompt. Tests check the guardrail lines, the
 context rule, and that the built prompt does not contain personal-data markers.
+
+## 6. The card UI as a small state machine (CN-04)
+
+The results area is one of four states, written as a discriminated union in
+`src/council/announce.ts`:
+
+- `empty`: no question yet, a short hint is shown.
+- `loading`: the engine is working. The results section has `aria-busy="true"` and the button
+  is disabled so a second click cannot start a second request.
+- `error`: the engine threw. The message is shown with a "Try again" button that re-sends the
+  last request.
+- `done`: eight member cards in council order, then the decision card.
+
+Because TypeScript knows which fields exist in each state, `state.answer` can only be read when
+`state.kind === "done"`. No `answer?.votes?.` chains are needed.
+
+The council data has its own three states (loading, error with "Reload the council", ready), so
+a broken `council.json` never looks like a broken answer.
+
+Two habits worth copying:
+
+- **Inject the slow parts.** `App` takes `loadMembers` and `engine` as props with real defaults.
+  Tests pass a promise they control, so the loading state can be checked before it resolves,
+  and the error state without a real network failure.
+- **Ignore stale answers.** Each request gets an id. When it resolves, it only updates the screen
+  if it is still the newest request.
+
+Accessibility: each card is a list item labelled by the member's name, the stance has a hidden
+"Vote:" prefix so it is not just a colour, members show initials (no photos), and a visually
+hidden `role="status"` live region reads one sentence with the verdict and the tally. The
+disclaimer footer is sticky, so it stays on screen in every state. Cards use `.card-3d` and only
+token colours.
