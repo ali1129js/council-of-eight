@@ -6,14 +6,14 @@ import type { CallModel, ModelCall, ModelResult } from "./councilHandler.js";
 export const DEFAULT_MODELS = [
   "gemini-3.5-flash-lite",
   "gemini-3.1-flash-lite",
-  "gemini-2.5-flash-lite",
+  "gemini-3.6-flash",
 ] as const;
 
 export interface RetryOptions {
   /** Models in the order they are tried. */
   models: readonly string[];
-  /** Tries per model before moving to the next one. */
-  triesPerModel: number;
+  /** Rounds through the model list before giving up, if the budget lasts that long. */
+  maxRounds: number;
   /** Total time for the whole request, below the function's maxDuration. */
   budgetMs: number;
   /** Longest a single call may take. It is also cut to the time left in the budget. */
@@ -30,12 +30,12 @@ export interface RetryOptions {
 /** maxDuration in vercel.json is 60 s. 48 s of work leaves room for parsing and the response. */
 export const DEFAULT_RETRY: RetryOptions = {
   models: DEFAULT_MODELS,
-  triesPerModel: 2,
+  maxRounds: 8,
   budgetMs: 48_000,
   attemptTimeoutMs: 20_000,
   minAttemptMs: 4_000,
-  baseDelayMs: 500,
-  maxDelayMs: 4_000,
+  baseDelayMs: 1_000,
+  maxDelayMs: 6_000,
   now: () => Date.now(),
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   random: () => Math.random(),
@@ -106,8 +106,11 @@ export interface RetryState {
 }
 
 /**
- * Send one prompt, retrying and falling back until a reply arrives or the budget is spent.
- * `state` is shared with the caller so attempts and the deadline cover repair requests too.
+ * Send one prompt until a reply arrives or the budget is spent. Each round tries every model
+ * that is still usable once, in order, with no wait between models (they have separate
+ * capacity). After a round that failed, it waits with exponential backoff and jitter, then
+ * goes round again. A model that answers 400 or 404 is dropped for the rest of the request.
+ * `state` is shared with the caller, so attempts and the deadline cover repair requests too.
  */
 export async function callWithRetry(
   call: ModelCall,
@@ -117,8 +120,11 @@ export async function callWithRetry(
   log: (message: string) => void = () => undefined,
 ): Promise<ModelResult> {
   const deadline = state.startedAt + options.budgetMs;
-  for (const model of options.models) {
-    for (let attempt = 0; attempt < options.triesPerModel; attempt++) {
+  const dropped = new Set<string>();
+  for (let round = 0; round < options.maxRounds; round++) {
+    let retryAfterMs: number | undefined;
+    for (const model of options.models) {
+      if (dropped.has(model)) continue;
       const remaining = deadline - options.now();
       if (remaining < options.minAttemptMs)
         throw new RetriesExhaustedError(state.attempts, "budget");
@@ -134,21 +140,21 @@ export async function callWithRetry(
         const kind = classifyFailure(error);
         const status = error instanceof ModelHttpError ? error.status : undefined;
         log(
-          `council: model call failed (${error instanceof Error ? error.name : "unknown"}, status ${String(status)}, ${model}, try ${state.attempts}, ${kind})`,
+          `council: model call failed (${error instanceof Error ? error.name : "unknown"}, status ${String(status)}, ${model}, call ${state.attempts}, ${kind})`,
         );
         if (kind === "fatal") throw new FatalModelError(state.attempts, status ?? 0);
-        if (kind === "next-model") break;
-        const isLastTry = attempt === options.triesPerModel - 1;
-        if (!isLastTry) {
-          const retryAfter = error instanceof ModelHttpError ? error.retryAfterMs : undefined;
-          const delay = backoffDelay(attempt, options, retryAfter);
-          if (deadline - options.now() - delay < options.minAttemptMs) {
-            throw new RetriesExhaustedError(state.attempts, "budget");
-          }
-          await options.sleep(delay);
+        if (kind === "next-model") dropped.add(model);
+        if (error instanceof ModelHttpError && error.retryAfterMs !== undefined) {
+          retryAfterMs = Math.max(retryAfterMs ?? 0, error.retryAfterMs);
         }
       }
     }
+    if (dropped.size === options.models.length) break;
+    const delay = backoffDelay(round, options, retryAfterMs);
+    if (deadline - options.now() - delay < options.minAttemptMs) {
+      throw new RetriesExhaustedError(state.attempts, "budget");
+    }
+    await options.sleep(delay);
   }
   throw new RetriesExhaustedError(state.attempts, "models");
 }

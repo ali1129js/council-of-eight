@@ -80,41 +80,85 @@ describe("backoffDelay", () => {
 });
 
 describe("retry and fallback through the handler (mocked model)", () => {
-  it("429 then success: retries the same model after a backoff", async () => {
+  it("429 then success: waits with backoff, then retries the same model", async () => {
     const clock = fakeClock();
     const callModel = vi
       .fn<CallModel>()
       .mockRejectedValueOnce(new ModelHttpError(429))
       .mockResolvedValueOnce(good);
-    const r = await ask(callModel, clock.retry);
+    const r = await ask(callModel, { ...clock.retry, models: ["primary"] });
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({ meta: { model: "primary", attempts: 2, repaired: false } });
-    expect(callModel.mock.calls.map((c) => c[0].model)).toEqual(["primary", "primary"]);
-    expect(clock.sleeps).toEqual([375]); // 500 ms step, jitter 0.5 gives 250 + 125
+    expect(clock.sleeps).toEqual([750]); // 1000 ms step, jitter 0.5 gives 500 + 250
   });
 
-  it("503 twice then the fallback model answers", async () => {
+  it("Retry-After longer than the backoff wins, up to the cap", async () => {
     const clock = fakeClock();
     const callModel = vi
       .fn<CallModel>()
-      .mockRejectedValueOnce(new ModelHttpError(503))
+      .mockRejectedValueOnce(new ModelHttpError(429, 3000))
+      .mockResolvedValueOnce(good);
+    await ask(callModel, { ...clock.retry, models: ["primary"] });
+    expect(clock.sleeps).toEqual([3000]);
+  });
+
+  it("503 on the primary: the fallback model answers at once, with no wait", async () => {
+    const clock = fakeClock();
+    const callModel = vi
+      .fn<CallModel>()
       .mockRejectedValueOnce(new ModelHttpError(503))
       .mockResolvedValueOnce(good);
     const r = await ask(callModel, clock.retry);
     expect(r.status).toBe(200);
-    expect(r.body).toMatchObject({ meta: { model: "backup", attempts: 3 } });
-    expect(callModel.mock.calls.map((c) => c[0].model)).toEqual(["primary", "primary", "backup"]);
-    expect(clock.sleeps).toHaveLength(1); // no wait when switching models
+    expect(r.body).toMatchObject({ meta: { model: "backup", attempts: 2 } });
+    expect(callModel.mock.calls.map((c) => c[0].model)).toEqual(["primary", "backup"]);
+    expect(clock.sleeps).toEqual([]);
   });
 
-  it("a 400 skips straight to the next model without a retry", async () => {
+  it("503 on every model: waits, then goes round again and succeeds", async () => {
     const clock = fakeClock();
     const callModel = vi
       .fn<CallModel>()
-      .mockRejectedValueOnce(new ModelHttpError(400))
+      .mockRejectedValueOnce(new ModelHttpError(503))
+      .mockRejectedValueOnce(new ModelHttpError(503))
+      .mockRejectedValueOnce(new ModelHttpError(503))
       .mockResolvedValueOnce(good);
     const r = await ask(callModel, clock.retry);
-    expect(r.body).toMatchObject({ meta: { model: "backup", attempts: 2 } });
+    expect(r.body).toMatchObject({ meta: { model: "primary", attempts: 4 } });
+    expect(clock.sleeps).toEqual([750]);
+  });
+
+  it("backoff grows round by round", async () => {
+    const clock = fakeClock();
+    const callModel = vi.fn<CallModel>().mockRejectedValue(new ModelHttpError(503));
+    await ask(callModel, { ...clock.retry, models: ["primary"], budgetMs: 1_000_000 });
+    expect(clock.sleeps.slice(0, 4)).toEqual([750, 1500, 3000, 4500]); // capped at 6000 * 0.75
+  });
+
+  it("a 400 or 404 drops that model for the rest of the request", async () => {
+    const clock = fakeClock();
+    const callModel = vi
+      .fn<CallModel>()
+      .mockRejectedValueOnce(new ModelHttpError(404))
+      .mockRejectedValueOnce(new ModelHttpError(503))
+      .mockRejectedValueOnce(new ModelHttpError(503))
+      .mockResolvedValueOnce(good);
+    const r = await ask(callModel, clock.retry);
+    expect(r.body).toMatchObject({ meta: { model: "backup", attempts: 4 } });
+    expect(callModel.mock.calls.map((c) => c[0].model)).toEqual([
+      "primary",
+      "backup",
+      "last",
+      "backup",
+    ]);
+  });
+
+  it("every model rejecting the request ends at once, without waiting", async () => {
+    const clock = fakeClock();
+    const callModel = vi.fn<CallModel>().mockRejectedValue(new ModelHttpError(400));
+    const r = await ask(callModel, clock.retry);
+    expect(r.status).toBe(502);
+    expect(callModel).toHaveBeenCalledTimes(3);
     expect(clock.sleeps).toEqual([]);
   });
 
@@ -146,12 +190,11 @@ describe("retry and fallback through the handler (mocked model)", () => {
     const callModel = vi
       .fn<CallModel>()
       .mockRejectedValueOnce(new ModelHttpError(503))
-      .mockRejectedValueOnce(new ModelHttpError(503))
       .mockResolvedValueOnce("not json")
       .mockResolvedValueOnce(good);
     const r = await ask(callModel, clock.retry);
-    expect(r.body).toMatchObject({ meta: { model: "backup", attempts: 4, repaired: true } });
-    expect(callModel.mock.calls[3]![0].model).toBe("backup");
+    expect(r.body).toMatchObject({ meta: { model: "backup", attempts: 3, repaired: true } });
+    expect(callModel.mock.calls[2]![0].model).toBe("backup");
   });
 
   it("budget exhausted: gives up with 502 so the client shows the sample answer", async () => {
@@ -180,12 +223,12 @@ describe("retry and fallback through the handler (mocked model)", () => {
     expect(timeouts[1]).toBeLessThan(15_000);
   });
 
-  it("every model failing returns 502 with the attempt count", async () => {
+  it("every model failing for all rounds returns 502 with the attempt count", async () => {
     const clock = fakeClock();
     const callModel = vi.fn<CallModel>().mockRejectedValue(new ModelHttpError(503));
-    const r = await ask(callModel, clock.retry);
+    const r = await ask(callModel, { ...clock.retry, budgetMs: 1_000_000 });
     expect(r.status).toBe(502);
-    expect(r.body).toMatchObject({ attempts: 6 });
+    expect(r.body).toMatchObject({ attempts: DEFAULT_RETRY.maxRounds * MODELS.length });
   });
 });
 

@@ -57,7 +57,7 @@ The key lives only in Vercel, never in the repo or the browser.
 4. Ask a question. The final call should say **AI interpretation**. If it says **Sample answer**,
    the note above the table says why.
 
-Optional: `GEMINI_MODEL` goes first in the model list. The free-tier fallbacks are `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite` and `gemini-2.5-flash-lite`. A failed call is retried with backoff and then falls back to the next model, within 48 s (the function limit is 60 s). Answers include `meta` with the model and the number of attempts.
+Optional: `GEMINI_MODEL` goes first in the model list. The free-tier fallbacks are `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite` and `gemini-3.6-flash`. A failed call tries each model in turn, then waits with backoff and goes round again, within 48 s (the function limit is 60 s). Answers include `meta` with the model and the number of attempts.
 
 ## Stack
 

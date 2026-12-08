@@ -238,8 +238,11 @@ What a reliable call needs, in `src/server/reliability.ts`:
 - **Back off, with jitter.** Waiting 0.5 s, then 1 s, then 2 s (capped) gives an overloaded service
   room to recover. Jitter (half fixed, half random) stops many clients from retrying in step.
   A `Retry-After` header is honoured up to the cap.
-- **Fall back to another model.** Each free-tier model has its own capacity, so a 503 on one
-  often does not hit the next. Switching costs no waiting time.
+- **Fall back to another model, then go round again.** Each round tries every usable model once
+  with no wait between them, then backs off and starts the next round. In the first measured run the
+  fallback list contained a retired model (404) and all models returned 503 in the same ten
+  seconds, so three calls still failed after only 13 s of a 48 s budget. Spending the whole budget
+  on spaced-out rounds, and dropping a model that answers 404, fixes both.
 - **Keep a time budget.** The function may run 60 s (`vercel.json`). The code works for at most
   48 s in total, every call's timeout is cut to the time left, and no call starts with less than
   4 s left. Retries are only safe if the sum of all of them stays under the limit.
