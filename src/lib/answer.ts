@@ -23,27 +23,50 @@ export function countSentences(text: string): number {
     .filter((part) => part.length > 0).length;
 }
 
-const reasonSchema = z
+/** Straight and typographic double quotes, plus guillemets. Apostrophes stay allowed. */
+export const QUOTE_MARKS = /["\u201C\u201D\u201E\u00AB\u00BB]/;
+/** Order wording in English and German: buy, sell, order, kaufen, verkaufen and their forms. */
+export const ORDER_WORDING =
+  /\b(buy|buys|buying|bought|sell|sells|selling|sold|orders?|ordering|ordered|kaufen|kauf|kauft|verkaufen|verkauf|verkauft)\b/i;
+
+/**
+ * CN-12 guardrail check for text shown as the council's own words. Returns the problem, or
+ * null when the text is clean. Quotation marks would look like a real quote, and order
+ * wording would read like an instruction to trade.
+ */
+export function guardrailIssue(text: string): string | null {
+  if (QUOTE_MARKS.test(text)) return "must not contain quotation marks (votes are not quotes)";
+  if (ORDER_WORDING.test(text)) return "must not contain buy, sell or order wording";
+  return null;
+}
+
+const guardedText = z
   .string()
   .trim()
   .min(1)
-  .refine((text) => {
-    const n = countSentences(text);
-    return n >= 2 && n <= 3;
-  }, "reason must be 2 to 3 sentences");
+  .superRefine((text, ctx) => {
+    const issue = guardrailIssue(text);
+    if (issue) ctx.addIssue({ code: "custom", message: issue });
+  });
+
+const reasonSchema = guardedText.refine((text) => {
+  const n = countSentences(text);
+  return n >= 2 && n <= 3;
+}, "reason must be 2 to 3 sentences");
 
 export const voteSchema = z.object({
   memberId: z.enum(MEMBER_IDS),
   stance: stanceSchema,
   reason: reasonSchema,
+  /** Kept in the data and engine output for a future learned-investor mode; hidden in the UI. */
   questionBack: z.string().trim().min(1).endsWith("?", "questionBack must be a question"),
 });
 
 export const decisionSchema = z.object({
   verdict: stanceSchema,
-  consensus: z.string().trim().min(1),
-  keyDissent: z.string().trim().min(1),
-  forYou: z.string().trim().min(1),
+  consensus: guardedText,
+  keyDissent: guardedText,
+  forYou: guardedText,
 });
 
 export const answerSchema = z
