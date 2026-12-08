@@ -1,4 +1,5 @@
-// Browser e2e: axe, horizontal overflow and keyboard checks in light and dark, at 1280 and 390 px.
+// Browser e2e: axe, horizontal overflow, keyboard and round-table layout checks in light and
+// dark, at 1280 and 390 px.
 // Not part of CI (CI has no browser). Run locally with:  npm run e2e
 // It builds, serves dist/ with `vite preview`, and drives Chrome (CHROME, default
 // /usr/bin/google-chrome). THEMES (comma list, default all four) picks the themes to check.
@@ -21,7 +22,7 @@ mkdirSync(OUT, { recursive: true });
 
 let server;
 if (!process.env.APP_URL) {
-  server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort"], {
+  server = spawn("node_modules/.bin/vite", ["preview", "--port", String(PORT), "--strictPort"], {
     stdio: "ignore",
   });
   for (let i = 0; i < 50; i++) {
@@ -78,8 +79,18 @@ async function run(theme, scheme, width) {
   const tag = `${theme}-${scheme}-${width}`;
   page.on("pageerror", (e) => problems.push(`${tag}: pageerror ${e.message}`));
   page.on("console", (m) => {
-    if (m.type() === "error") problems.push(`${tag}: console ${m.text()}`);
+    // The stubbed 503 from /api/council below is expected; the browser logs it as an error.
+    if (m.type() === "error" && !m.location().url.includes("/api/council"))
+      problems.push(`${tag}: console ${m.text()}`);
   });
+  // No Vercel function runs under vite preview. Answer like a deployment without a key, so
+  // the run checks the fallback to labelled sample answers.
+  await page.route("**/api/council", (route) =>
+    route.fulfill({
+      status: 503,
+      json: { error: "not_configured", message: "AI answers are not switched on." },
+    }),
+  );
 
   await page.goto(BASE, { waitUntil: "networkidle" });
   const root = await page.evaluate(() => ({ ...document.documentElement.dataset }));
@@ -108,14 +119,53 @@ async function run(theme, scheme, width) {
   await page.getByLabel("Your question").fill("Should I start an ETF savings plan?");
   await page.getByRole("button", { name: "Ask the council" }).focus();
   await page.keyboard.press("Enter");
-  await page.getByRole("region", { name: "Decision" }).waitFor();
+  await page.getByRole("region", { name: "Final call" }).waitFor();
   const cards = await page.getByTestId("member-card").count();
   if (cards !== 8) problems.push(`${tag}: expected 8 member cards, got ${cards}`);
+  // Round table at 1280: the final call sits in the middle, seat 0 above it, seat 4 below.
+  // At 390 the seats stack in one column and the final call comes last.
+  const box = async (sel) => page.locator(sel).first().boundingBox();
+  const table = await box(".round-table");
+  const centre = await box(".round-table .decision-card");
+  const top = await box(".seat-0");
+  const bottom = await box(".seat-4");
+  const right = await box(".seat-2");
+  if (table && centre && top && bottom && right) {
+    const mid = (b) => b.x + b.width / 2;
+    if (width >= 900) {
+      if (Math.abs(mid(centre) - mid(table)) > 4) problems.push(`${tag}: final call not centred`);
+      if (!(top.y + top.height <= centre.y + 1 && bottom.y >= centre.y + centre.height - 1))
+        problems.push(`${tag}: seats 0 and 4 are not above and below the final call`);
+      if (right.x < centre.x + centre.width) problems.push(`${tag}: seat 2 overlaps the centre`);
+    } else if (!(centre.y > bottom.y && Math.abs(top.x - right.x) < 2)) {
+      problems.push(`${tag}: phone layout is not a single stacked column with the call last`);
+    }
+  } else problems.push(`${tag}: round table parts missing`);
+  const label = await page.getByTestId("source-label").textContent();
+  if (label !== "Sample answer") problems.push(`${tag}: fallback answer not labelled (${label})`);
+  if (!(await page.getByTestId("fallback-note").textContent())?.includes("not switched on"))
+    problems.push(`${tag}: no note explaining the sample answer`);
+  // The question box folded into a bar under the table, and the heading got focus.
+  const bar = page.getByRole("button", { name: "Ask another question" });
+  if (!(await bar.isVisible())) problems.push(`${tag}: no Ask another question bar`);
+  if ((await page.evaluate(() => document.activeElement?.id)) !== "results-heading")
+    problems.push(`${tag}: focus did not move to the council heading`);
+  // Tab from the heading reaches seat 0 first (circle order).
+  await page.keyboard.press("Tab");
+  const first = await page.evaluate(() => document.activeElement?.className ?? "");
+  if (!first.includes("seat-0")) problems.push(`${tag}: Tab after an answer did not reach seat 0`);
+  await page.mouse.move(0, 0);
   const footer = await page.getByRole("contentinfo").boundingBox();
   if (!footer || footer.y + footer.height > 900 + 1 || footer.y < 0)
     problems.push(`${tag}: disclaimer footer is not on screen`);
   await check(page, `${tag} answer`);
+  await page.evaluate(() => document.activeElement?.blur());
   await page.screenshot({ path: `${OUT}/${tag}-answer.png`, fullPage: true });
+  // Expand the bar again: the full form opens under the table with focus in the box.
+  await bar.click();
+  if ((await page.evaluate(() => document.activeElement?.id)) !== "council-question")
+    problems.push(`${tag}: expanding the bar did not focus the question box`);
+  await check(page, `${tag} expanded`);
   await ctx.close();
 }
 

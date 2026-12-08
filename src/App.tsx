@@ -2,12 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { loadMotion, loadScheme, loadTheme, saveMotion, saveScheme, saveTheme } from "./lib/prefs";
 import type { Motion, Scheme, Theme } from "./lib/prefs";
 import { loadCouncil, type Council } from "./lib/council";
-import { errorMessage, offlineEngine, type AskEngine, type AskRequest } from "./lib/engine";
+import { councilEngine, errorMessage, type AskEngine, type AskRequest } from "./lib/engine";
 import { applyMotion, applyScheme, applyTheme, prefersReducedMotion } from "./theme/apply";
 import { MotionToggle } from "./theme/MotionToggle";
 import { SchemeSwitch } from "./theme/SchemeSwitch";
 import { ThemePicker } from "./theme/ThemePicker";
-import { AskForm } from "./AskForm";
+import { AskPanel } from "./AskPanel";
 import { Footer } from "./Footer";
 import { Results, type ResultState } from "./council/Results";
 
@@ -17,16 +17,22 @@ type CouncilState =
 interface Props {
   /** Loads the council data. Defaults to fetching public/council.json. */
   loadMembers?: () => Promise<Council>;
-  /** Answers a question. Defaults to the offline mock engine. */
+  /** Answers a question. Defaults to /api/council with the offline sample engine as fallback. */
   engine?: AskEngine;
 }
 
-export function App({ loadMembers = loadCouncil, engine = offlineEngine }: Props) {
+export function App({ loadMembers = loadCouncil, engine = councilEngine }: Props) {
   const [theme, setTheme] = useState<Theme>(() => loadTheme());
   const [scheme, setScheme] = useState<Scheme>(() => loadScheme());
   const [motion, setMotion] = useState<Motion>(() => loadMotion());
   const [councilState, setCouncilState] = useState<CouncilState>({ kind: "loading" });
   const [result, setResult] = useState<ResultState>({ kind: "empty" });
+  const [question, setQuestion] = useState("");
+  /** After the first answer, the ask panel moves under the table and folds into a bar. */
+  const [answered, setAnswered] = useState(false);
+  const [askOpen, setAskOpen] = useState(true);
+  const focusTarget = useRef<"results" | "question" | null>(null);
+  const resultsHeading = useRef<HTMLHeadingElement>(null);
   const lastRequest = useRef<AskRequest | null>(null);
   const requestId = useRef(0);
   const locked = prefersReducedMotion();
@@ -63,12 +69,41 @@ export function App({ loadMembers = loadCouncil, engine = offlineEngine }: Props
       const id = ++requestId.current;
       setResult({ kind: "loading" });
       engine(request).then(
-        (answer) => id === requestId.current && setResult({ kind: "done", answer }),
+        (reply) => {
+          if (id !== requestId.current) return;
+          setResult(
+            reply.notice
+              ? { kind: "done", answer: reply.answer, source: reply.source, notice: reply.notice }
+              : { kind: "done", answer: reply.answer, source: reply.source },
+          );
+          setAnswered(true);
+          setAskOpen(false);
+          focusTarget.current = "results";
+        },
         (error: unknown) =>
           id === requestId.current && setResult({ kind: "error", message: errorMessage(error) }),
       );
     },
     [engine],
+  );
+
+  // Move focus after the layout changed: to the table after an answer, to the box on expand.
+  useEffect(() => {
+    if (focusTarget.current === "results") resultsHeading.current?.focus();
+    if (focusTarget.current === "question") document.getElementById("council-question")?.focus();
+    focusTarget.current = null;
+  });
+
+  const busy = councilState.kind !== "ready" || result.kind === "loading";
+  const panel = (
+    <AskPanel
+      busy={busy}
+      question={question}
+      onQuestionChange={setQuestion}
+      onAsk={ask}
+      intro={!answered}
+      {...(answered ? { onCollapse: () => setAskOpen(false) } : {})}
+    />
   );
 
   const retry = useCallback(() => {
@@ -109,22 +144,7 @@ export function App({ loadMembers = loadCouncil, engine = offlineEngine }: Props
           </div>
         </header>
         <main id="main">
-          <section className="panel card-3d" aria-labelledby="ask-heading">
-            <h2 id="ask-heading">Ask the council</h2>
-            <p>
-              Ask a money question and get eight cards, one per investor, plus one decision card.
-              Each vote is an AI interpretation of that investor&apos;s published principles. It is
-              not a quote and not an endorsement.
-            </p>
-            <p className="muted">
-              Answers come from an offline sample engine on this device, so similar questions get
-              the same sample answer.
-            </p>
-            <AskForm
-              busy={councilState.kind !== "ready" || result.kind === "loading"}
-              onPrepare={ask}
-            />
-          </section>
+          {answered ? null : panel}
 
           {councilState.kind === "loading" ? (
             <p className="state-note" role="status" data-testid="council-loading">
@@ -142,7 +162,31 @@ export function App({ loadMembers = loadCouncil, engine = offlineEngine }: Props
           ) : null}
 
           {councilState.kind === "ready" ? (
-            <Results state={result} council={councilState.council} onRetry={retry} />
+            <Results
+              state={result}
+              council={councilState.council}
+              onRetry={retry}
+              headingRef={resultsHeading}
+            />
+          ) : null}
+
+          {answered && askOpen ? panel : null}
+          {answered && !askOpen ? (
+            <div className="ask-bar card-3d" data-testid="ask-bar">
+              <button
+                type="button"
+                className="btn primary"
+                aria-expanded="false"
+                aria-controls="ask-panel"
+                onClick={() => {
+                  focusTarget.current = "question";
+                  setAskOpen(true);
+                }}
+              >
+                Ask another question
+              </button>
+              <span className="muted">Examples and the full form open here.</span>
+            </div>
           ) : null}
         </main>
       </div>

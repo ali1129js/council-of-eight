@@ -1,14 +1,15 @@
 # Council of Eight
 
-Type a money or investing question and get eight cards, one per member of a fictional council
-(Buffett, Lynch, Bogle, Graham, Munger, Marks, Housel, Kostolany). Each card shows a vote (For,
-Against or Neutral), a short reason and a question the investor would ask back. A final decision
-card sums up the verdict, the consensus, the key dissent and what it means for you.
+Ask a money or investing question, and eight famous investors take their seats at a round table
+(Buffett, Lynch, Bogle, Graham, Munger, Marks, Housel, Kostolany). Each seat shows a black-and-white
+portrait (or initials), a vote (For, Against or Neutral) and a short reason. The final call sits in
+the centre of the table: the verdict, the tally, the consensus, the key dissent and what it means
+for you.
 
 **The votes are AI interpretations of each investor's published principles. They are not quotes and
-not endorsements.** Quotation marks are only used for text that appears in the source material.
-Some council members have died (life years are shown on the cards); the council is built on
-principles, so all eight stay.
+not endorsements.** Answers never contain quotation marks or buy, sell or order wording; the answer
+check rejects them. Some council members have died (life years are shown on each seat); the council
+is built on principles, so all eight stay.
 
 > AI-generated education, not investment advice.
 
@@ -16,70 +17,78 @@ principles, so all eight stay.
 
 **https://council-of-eight.vercel.app**
 
-Answers on the live site come from the offline sample engine that runs in your browser. They are
-sample answers, not real AI answers: similar questions get the same sample answer. The screen says
-so above the question box.
+## What's new: the round table
 
-![Empty state in Gloss dark at 1280 px](docs/01-live-empty-gloss-dark.png)
-![Eight member cards and the decision card in Gloss dark at 1280 px](docs/02-live-answer-gloss-dark.png)
+- **Examples and How it works.** Five beginner questions you can click (it fills the box and asks
+  at once) and a three-step strip: ask, the council votes, the final call.
+- **The question box gets out of the way.** After an answer it folds into an "Ask another question"
+  bar under the table. The bar opens the full form again and moves focus into the question box.
+- **Faces.** Freely licensed Wikimedia Commons portraits, round and in grayscale, with a credit under
+  each one and in [CREDITS.md](CREDITS.md). Peter Lynch and Morgan Housel have no free photo, so they
+  get an initials monogram. No face is generated.
+- **Round table.** On screens 900 px and wider the eight seats sit around an oval table, top first,
+  then clockwise, with the final call in the centre. Below 900 px the seats stack in one column and
+  the final call comes last.
+- **Real AI answers (CN-05).** A Vercel function at `/api/council` asks a free-tier Gemini model and
+  validates the reply with the Zod answer schema, with one repair retry. Answers are labelled
+  **AI interpretation**. If the key is missing or the call fails, the app falls back to the offline
+  sample engine and labels the answer **Sample answer**, with a short note why.
+- **Guardrail check (CN-12).** Reasons and the final call are rejected if they contain quotation
+  marks or buy, sell or order wording (also kaufen and verkaufen).
+- **Advanced questions kept for later.** Each member's "question back" is still in the data and the
+  engine output, but hidden behind `FEATURES.showAdvancedQuestions = false` (in
+  `src/lib/features.ts`) for a future learned-investor mode.
+
+![Empty state with examples, Gloss dark, 1280 px](docs/03-round-table-empty-gloss-dark-1280.png)
+![Answered round table, Gloss dark, 1280 px](docs/04-round-table-answer-gloss-dark-1280.png)
+![Answered round table, Nordic light, 1280 px](docs/05-round-table-answer-nordic-light-1280.png)
+![Answered, stacked on a 390 px phone](docs/06-round-table-answer-gloss-dark-390.png)
+
+## Turning on AI answers
+
+The key lives only in Vercel, never in the repo or the browser.
+
+1. Create a free Gemini API key in Google AI Studio.
+2. In Vercel: project **council-of-eight** → **Settings** → **Environment Variables** → add
+   `GEMINI_API_KEY` with the key as its value, for **Production** and **Preview**, and mark it
+   **Sensitive**.
+3. Redeploy: **Deployments** → latest deployment → **⋯** → **Redeploy** (environment variables only
+   reach new builds).
+4. Ask a question. The final call should say **AI interpretation**. If it says **Sample answer**,
+   the note above the table says why.
+
+Optional: `GEMINI_MODEL` overrides the default model (`gemini-3.5-flash-lite`, free tier).
 
 ## Stack
 
 - Vite, React 19 and strict TypeScript.
-- Zod for the council data file and the answer schema.
+- Zod for the council data file, the request body and the answer schema.
 - Vitest and Testing Library for tests, ESLint and Prettier for code quality.
-- Hosting: Vercel, free Hobby plan. The project is connected to this GitHub repo, so every push to
-  `main` deploys on its own. Build command `npm run build`, output folder `dist`. There is no
-  serverless function and no environment variable yet.
-
-## Status
-
-Early scaffold. What exists today:
-
-- Vite, React 19, strict TypeScript, Zod, Vitest, ESLint and Prettier.
-- The eight council members in a versioned data file (`public/council.json`), validated with Zod.
-- A prompt builder that turns that file into the system prompt, with tested guardrails (votes are
-  interpretations, quotation marks only for source text, life years are shown, no buy or sell
-  orders). An optional "Your context" box is sent only with that one request and is not stored.
-- A deterministic offline mock engine and a Zod answer schema for the eight votes and the decision
-  card.
-- The card UI: a question box, eight member cards (initials, life years, vote, reason, question
-  back), the decision card, and empty, loading and error states with a live region for screen
-  readers.
-- The shared universal themes: Clay, Nordic and Gloss, plus Neon as an optional fourth, each in
-  light and dark. A theme picker sits next to the light/dark switch and the motion toggle.
-  First-time visitors land in Gloss dark. A saved light/dark choice is kept. Motion is static by
-  default, and `prefers-reduced-motion` always forces static. No high-contrast theme. See
-  `LEARN.md` for how the tokens work.
-- A leak guard (`scripts/leak-guard.mjs`) that fails on secrets, API-key shapes and private terms.
-- GitHub Actions CI: guard, typecheck, lint, tests, build.
-- A local browser check, `npm run e2e`: axe, horizontal overflow and keyboard checks in every theme,
-  light and dark, at 1280 and 390 px. It uses the installed Chrome via `playwright-core` and is
-  not part of CI.
-- The disclaimer footer, always visible.
-- A free Vercel Hobby deploy of the Vite build (CN-08).
-
-Not built yet: the serverless function (answers come from the offline sample engine for now). That
-is card CN-05 and needs a model key that only the repo owner creates.
+- Hosting: Vercel, free Hobby plan, connected to this repo: every push to `main` deploys, and every
+  pull request gets a preview. `api/council.ts` is a Node serverless function; `vercel.json` bundles
+  `public/council.json` with it.
 
 ## Develop
 
 ```bash
 npm ci
-npm run dev          # local dev server
+npm run dev          # local dev server (no /api: answers fall back to sample answers)
 npm run guard        # leak guard
 npm run lint
 npm run typecheck
 npm test
 npm run build
 npm run ship:check   # every check above in order; stops at the first failure
+npm run e2e          # local browser checks (axe, overflow, keyboard, round-table layout)
+node scripts/shots.mjs   # README screenshots into docs/ (after a build)
 ```
 
-Copy `.env.example` to `.env` only when the serverless function exists, and fill in your own key
-there. `.env` files are ignored by git, and no key may ever be committed.
+`.env` files are ignored by git, and no key may ever be committed. `.env.example` lists the
+variable name only.
 
 ## Rules for this repo
 
 - Free tiers only. No personal data in the code, the prompts or the commit messages.
-- The model key stays on the server and never reaches the browser.
+- The model key stays on the server and never reaches the browser. The question is never logged.
+- Only freely licensed images, credited with author, licence and changes.
 - Every change passes the leak guard, lint, typecheck, tests and build before it is pushed.

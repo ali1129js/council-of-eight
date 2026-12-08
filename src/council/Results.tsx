@@ -1,17 +1,21 @@
+import type { Ref } from "react";
 import { MEMBER_IDS } from "../lib/answer";
 import { announce, type ResultState } from "./announce";
 export type { ResultState } from "./announce";
 import type { Council } from "../lib/council";
 import { DecisionCard } from "./DecisionCard";
 import { MemberCard } from "./MemberCard";
+import { PhotoCredits } from "./PhotoCredits";
 
 interface Props {
   state: ResultState;
   council: Council;
   onRetry: () => void;
+  /** The heading gets focus after an answer arrives, so keyboard users land on the table. */
+  headingRef?: Ref<HTMLHeadingElement>;
 }
 
-export function Results({ state, council, onRetry }: Props) {
+export function Results({ state, council, onRetry, headingRef }: Props) {
   const byId = new Map(council.members.map((m) => [m.id, m]));
   return (
     <section
@@ -20,15 +24,17 @@ export function Results({ state, council, onRetry }: Props) {
       aria-busy={state.kind === "loading"}
       data-testid="results"
     >
-      <h2 id="results-heading">The council</h2>
+      <h2 id="results-heading" ref={headingRef} tabIndex={-1}>
+        The council
+      </h2>
       <p className="sr-only" role="status" aria-live="polite" data-testid="live-region">
         {announce(state)}
       </p>
 
       {state.kind === "empty" ? (
         <p className="state-note" data-testid="state-empty">
-          No question yet. Ask one above and eight cards appear here, one per member, plus a
-          decision card.
+          No question yet. Ask one above, and eight members take their seats around the table with
+          the final call in the centre.
         </p>
       ) : null}
 
@@ -53,15 +59,23 @@ export function Results({ state, council, onRetry }: Props) {
             Each vote is an AI interpretation of that investor&apos;s published principles. It is
             not a quote and not an endorsement.
           </p>
-          <ol className="member-grid">
-            {MEMBER_IDS.map((id) => {
-              const member = byId.get(id);
-              const vote = state.answer.votes.find((v) => v.memberId === id);
-              if (!member || !vote) return null;
-              return <MemberCard key={id} member={member} vote={vote} />;
-            })}
-          </ol>
-          <DecisionCard answer={state.answer} />
+          {state.notice ? (
+            <p className="fallback-note" data-testid="fallback-note">
+              {state.notice}
+            </p>
+          ) : null}
+          <div className="round-table" data-testid="round-table">
+            <ol className="seats" aria-label="Council members, clockwise from the top of the table">
+              {MEMBER_IDS.map((id, seat) => {
+                const member = byId.get(id);
+                const vote = state.answer.votes.find((v) => v.memberId === id);
+                if (!member || !vote) return null;
+                return <MemberCard key={id} member={member} vote={vote} seat={seat} />;
+              })}
+            </ol>
+            <DecisionCard answer={state.answer} source={state.source} />
+          </div>
+          <PhotoCredits />
         </>
       ) : null}
     </section>

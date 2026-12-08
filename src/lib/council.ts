@@ -55,10 +55,11 @@ export function parseCouncil(raw: unknown): Council {
   return result.data;
 }
 
-/** Load the versioned data file at runtime (served from /council.json). */
-export async function loadCouncil(
-  url = `${import.meta.env.BASE_URL}council.json`,
-): Promise<Council> {
+/**
+ * Load the versioned data file at runtime (served from /council.json). The app is served from
+ * the site root. No import.meta.env here, so the server function can import this file too.
+ */
+export async function loadCouncil(url = "/council.json"): Promise<Council> {
   const res = await fetch(url);
   if (!res.ok) throw new CouncilDataError(`could not load ${url} (HTTP ${res.status})`);
   let raw: unknown;

@@ -10,10 +10,25 @@ interface Props {
   onPrepare?: (values: AskValues) => void;
   /** True while the council is answering or its data is not loaded yet. */
   busy?: boolean;
+  /** Optional controlled question, so an example can fill the box. */
+  question?: string;
+  onQuestionChange?: (question: string) => void;
 }
 
-export function AskForm({ onPrepare, busy = false }: Props) {
-  const [question, setQuestion] = useState("");
+export const PRIVACY_NOTE = "Don't type personal details; questions are sent to Google's Gemini.";
+
+export function AskForm({
+  onPrepare,
+  busy = false,
+  question: controlled,
+  onQuestionChange,
+}: Props) {
+  const [own, setOwn] = useState("");
+  const question = controlled ?? own;
+  const setQuestion = (next: string) => {
+    if (controlled === undefined) setOwn(next);
+    onQuestionChange?.(next);
+  };
   const [context, setContext] = useState("");
   const [status, setStatus] = useState<string | null>(null);
 
@@ -38,6 +53,9 @@ export function AskForm({ onPrepare, busy = false }: Props) {
     <form className="ask-form" onSubmit={handleSubmit} data-testid="ask-form">
       <div className="field">
         <label htmlFor="council-question">Your question</label>
+        <p className="field-help" id="council-question-help" data-testid="privacy-note">
+          {PRIVACY_NOTE}
+        </p>
         <textarea
           id="council-question"
           name="question"
@@ -45,6 +63,7 @@ export function AskForm({ onPrepare, busy = false }: Props) {
           maxLength={MAX_QUESTION_LENGTH}
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
+          aria-describedby="council-question-help"
           autoComplete="off"
         />
       </div>

@@ -9,7 +9,7 @@ import { MemberCard } from "../council/MemberCard";
 import { announce } from "../council/announce";
 import { MEMBER_IDS, type Answer } from "../lib/answer";
 import { parseCouncil, type Council } from "../lib/council";
-import type { AskEngine } from "../lib/engine";
+import type { AskEngine, CouncilReply } from "../lib/engine";
 import { mockAnswer } from "../lib/mockEngine";
 
 const council: Council = parseCouncil(
@@ -17,6 +17,7 @@ const council: Council = parseCouncil(
 );
 const loadMembers = () => Promise.resolve(council);
 const sample: Answer = mockAnswer("Should I start an ETF savings plan?");
+const reply: CouncilReply = { answer: sample, source: "sample" };
 
 function deferred<T>() {
   let resolveFn!: (value: T) => void;
@@ -67,21 +68,21 @@ describe("Card UI states", () => {
   });
 
   it("shows the loading state while the council answers, then eight cards and the decision", async () => {
-    const pending = deferred<Answer>();
+    const pending = deferred<CouncilReply>();
     const engine: AskEngine = () => pending.promise;
     render(<App loadMembers={loadMembers} engine={engine} />);
     await askQuestion();
     expect(screen.getByTestId("state-loading")).toHaveTextContent("The council is thinking");
     expect(screen.getByTestId("results")).toHaveAttribute("aria-busy", "true");
     expect(screen.getByRole("button", { name: "Ask the council" })).toBeDisabled();
-    pending.resolve(sample);
+    pending.resolve(reply);
     const cards = await screen.findAllByTestId("member-card");
     expect(cards).toHaveLength(8);
-    expect(screen.getByRole("region", { name: "Decision" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Final call" })).toBeInTheDocument();
     expect(screen.getByTestId("results")).toHaveAttribute("aria-busy", "false");
   });
 
-  it("renders the cards in council order with initials, life years and no photos", async () => {
+  it("renders the seats in council order with portraits or initials and life years", async () => {
     render(<App loadMembers={loadMembers} />);
     await askQuestion();
     const cards = await screen.findAllByTestId("member-card");
@@ -89,8 +90,10 @@ describe("Card UI states", () => {
     expect(names).toEqual(
       MEMBER_IDS.map((id) => council.members.find((m) => m.id === id)?.name ?? ""),
     );
+    // Portraits are decorative (alt=""), so screen readers hear the name heading only.
     expect(within(screen.getByTestId("results")).queryAllByRole("img")).toHaveLength(0);
-    expect(cards[0]).toHaveTextContent("WB");
+    expect(within(cards[0]!).getByTestId("avatar-photo")).toHaveAttribute("alt", "");
+    expect(within(cards[1]!).getByTestId("avatar-initials")).toHaveTextContent("PL");
     expect(cards[0]).toHaveTextContent("1930-");
   });
 
@@ -100,14 +103,14 @@ describe("Card UI states", () => {
     await screen.findAllByTestId("member-card");
     const live = screen.getByTestId("live-region");
     expect(live).toHaveAttribute("aria-live", "polite");
-    expect(live).toHaveTextContent(`Verdict: ${sample.decision.verdict}`);
+    expect(live).toHaveTextContent(`Final call: ${sample.decision.verdict}`);
   });
 
   it("shows an error state when the engine fails, and Try again re-asks", async () => {
     const engine = vi
       .fn<AskEngine>()
       .mockRejectedValueOnce(new Error("Network down."))
-      .mockResolvedValue(sample);
+      .mockResolvedValue(reply);
     render(<App loadMembers={loadMembers} engine={engine} />);
     await askQuestion();
     const error = await screen.findByTestId("state-error");
@@ -150,7 +153,7 @@ describe("MemberCard and DecisionCard", () => {
   const member = council.members[0];
   const vote = sample.votes[0];
 
-  it("labels the vote for screen readers and shows the question back", () => {
+  it("labels the vote for screen readers and hides the question back by default", () => {
     if (!member || !vote) throw new Error("fixtures missing");
     render(
       <ul>
@@ -159,13 +162,14 @@ describe("MemberCard and DecisionCard", () => {
     );
     const card = screen.getByRole("listitem", { name: member.name });
     expect(card).toHaveTextContent(`Vote: ${vote.stance}`);
-    expect(card).toHaveTextContent(vote.questionBack);
+    expect(card).not.toHaveTextContent(vote.questionBack);
+    expect(screen.queryByTestId("question-back")).toBeNull();
     expect(card).toHaveClass("card-3d");
   });
 
   it("shows the verdict, tally, consensus, dissent and what it means for you", () => {
     render(<DecisionCard answer={sample} />);
-    const card = screen.getByRole("region", { name: "Decision" });
+    const card = screen.getByRole("region", { name: "Final call" });
     expect(card).toHaveTextContent(`Verdict: ${sample.decision.verdict}`);
     expect(screen.getByTestId("tally")).toHaveTextContent(/\d For, \d Against, \d Neutral/);
     expect(card).toHaveTextContent(sample.decision.consensus);
@@ -177,6 +181,8 @@ describe("MemberCard and DecisionCard", () => {
     expect(announce({ kind: "empty" })).toBe("");
     expect(announce({ kind: "loading" })).toMatch(/thinking/);
     expect(announce({ kind: "error", message: "x" })).toMatch(/could not answer: x/);
-    expect(announce({ kind: "done", answer: sample })).toMatch(/^The council answered\./);
+    expect(announce({ kind: "done", answer: sample, source: "sample" })).toMatch(
+      /^The council answered \(Sample answer\)\./,
+    );
   });
 });

@@ -1,11 +1,11 @@
-import { formatLifeYears, type Council, type Member } from "./council";
+import { formatLifeYears, type Council, type Member } from "./council.js";
 
 /** Lines that must appear in every system prompt. */
 export const GUARDRAIL_LINES = [
   "Each vote is an interpretation of that member's published principles. It is not a quote and not an endorsement.",
-  "Use quotation marks only for text that appears in the source material listed for that member.",
+  "Never put quotation marks in a reason or in the decision. Write every vote in your own words, as an interpretation, never as a quote.",
   "Show each member's life years on the card.",
-  "Do not give buy or sell orders, and do not tell the reader to buy, sell or place an order.",
+  "Do not give buy or sell orders. Do not use the words buy, sell or order (or kaufen, verkaufen) in reasons or in the decision.",
   "This is AI-generated education, not investment advice.",
   "Do not ask for or use personal identifiers, tax ids, account numbers or salary.",
   "If the user adds context, use it for this request only. Do not store it or log it.",
@@ -72,4 +72,34 @@ export function buildPrompt(council: Council, request: PromptRequest): BuiltProm
     system: buildSystemPrompt(council),
     user: buildUserPrompt(request.question, request.context),
   };
+}
+
+/** Shape of one vote in the JSON reply. */
+const VOTE_SHAPE = `{"memberId": string, "stance": "For" | "Against" | "Neutral", "reason": string, "questionBack": string}`;
+
+/** Output contract for the model. The server validates the reply against the Zod answer schema. */
+export function buildOutputFormat(council: Council): string {
+  const ids = council.members.map((m) => m.id).join(", ");
+  return [
+    "Reply with JSON only, no markdown, in exactly this shape:",
+    `{"votes": [${VOTE_SHAPE}, ... eight votes ...], "decision": {"verdict": "For" | "Against" | "Neutral", "consensus": string, "keyDissent": string, "forYou": string}}`,
+    `Give exactly one vote per member, in this order of memberId: ${ids}.`,
+    "Each reason is 2 to 3 short sentences that a beginner understands. Each questionBack is one question ending with a question mark.",
+    "The decision verdict follows the majority. consensus, keyDissent and forYou are one or two plain sentences each.",
+  ].join("\n");
+}
+
+/** The full prompt the server sends to the model: guardrails, member data and output format. */
+export function buildModelPrompt(council: Council, request: PromptRequest): BuiltPrompt {
+  const base = buildPrompt(council, request);
+  return { system: `${base.system}\n\n${buildOutputFormat(council)}`, user: base.user };
+}
+
+/** Second attempt after a reply failed validation. The problems are listed, the question is not repeated in logs. */
+export function buildRepairPrompt(problems: string): string {
+  return [
+    "Your previous reply did not pass validation:",
+    problems,
+    "Return the corrected JSON only, in the same shape, following every rule above.",
+  ].join("\n");
 }
