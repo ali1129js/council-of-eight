@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { parseCouncil, type Council } from "../src/lib/council.js";
 import { handleCouncil } from "../src/server/councilHandler.js";
 import { createGeminiCall } from "../src/server/gemini.js";
+import { DEFAULT_MODELS } from "../src/server/reliability.js";
 
 let council: Council | undefined;
 
@@ -16,6 +17,12 @@ function loadCouncilFile(): Council {
   return council;
 }
 
+/** GEMINI_MODEL, when set, goes first. The free-tier fallbacks follow. */
+function modelChain(): readonly string[] {
+  const first = process.env.GEMINI_MODEL?.trim();
+  return first ? [first, ...DEFAULT_MODELS.filter((m) => m !== first)] : DEFAULT_MODELS;
+}
+
 const headers = { "Cache-Control": "no-store" };
 
 export async function POST(request: Request): Promise<Response> {
@@ -23,7 +30,8 @@ export async function POST(request: Request): Promise<Response> {
   const result = await handleCouncil(body, {
     apiKey: process.env.GEMINI_API_KEY,
     council: loadCouncilFile(),
-    callModel: createGeminiCall(process.env.GEMINI_MODEL || undefined),
+    callModel: createGeminiCall(),
+    retry: { models: modelChain() },
     log: (message) => console.warn(message),
   });
   return Response.json(result.body, { status: result.status, headers });

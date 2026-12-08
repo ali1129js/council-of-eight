@@ -222,3 +222,35 @@ too. `guardrailIssue()` rejects double quotation marks (straight, curly, German 
 guillemets) and words like buy, sell, order, kaufen and verkaufen as whole words (so "border" is
 fine). It runs on every reason and on the final call. Apostrophes stay allowed, so "don't" works.
 All offline fixtures pass the same check.
+
+## 14. Making the AI call reliable: retries, backoff and a time budget
+
+Before this change, 8 of 10 live calls fell back to sample answers. The logs showed two causes:
+Gemini answered **HTTP 503** (overloaded) in about three calls out of eight, and when the model
+did answer, its reply often used the word "order" or "buy" and the CN-12 guardrail rejected it.
+The one repair request that followed then hit another 503. One try on one model was too fragile.
+
+What a reliable call needs, in `src/server/reliability.ts`:
+
+- **Know which failures are worth retrying.** 429 (rate limit), 5xx, timeouts and network errors
+  are transient: try again. 400 and 404 mean this model cannot take this request: go to the next
+  model. 401 and 403 mean the key is wrong: stop at once, because retrying only wastes the budget.
+- **Back off, with jitter.** Waiting 0.5 s, then 1 s, then 2 s (capped) gives an overloaded service
+  room to recover. Jitter (half fixed, half random) stops many clients from retrying in step.
+  A `Retry-After` header is honoured up to the cap.
+- **Fall back to another model.** Each free-tier model has its own capacity, so a 503 on one
+  often does not hit the next. Switching costs no waiting time.
+- **Keep a time budget.** The function may run 60 s (`vercel.json`). The code works for at most
+  48 s in total, every call's timeout is cut to the time left, and no call starts with less than
+  4 s left. Retries are only safe if the sum of all of them stays under the limit.
+- **Repair what the guardrail rejects.** A reply that fails Zod or the guardrail is sent back with
+  the problems, up to twice, to the same model. The prompt also tells the model that "in order to"
+  trips the checker. Structured output (`responseSchema`) keeps the JSON shape right; it cannot
+  express the wording rules, so Zod still checks them.
+- **Report what happened.** The response has `meta: { model, attempts, repaired, elapsedMs }`, and
+  the logs name the HTTP status and the model for each failed try, never the question or the key.
+- **Keep the honest last resort.** If everything fails, the server answers 502 and the browser shows
+  the labelled sample answer.
+
+The clock, the sleep and the random source are passed in, so the tests run backoff and budget
+cases instantly with a fake clock instead of waiting.

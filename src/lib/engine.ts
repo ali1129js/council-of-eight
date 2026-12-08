@@ -34,6 +34,9 @@ export const offlineEngine: AskEngine = async ({ question }) => ({
   source: "sample",
 });
 
+/** The server gives up after 48 s of work (maxDuration 60 s), so the browser waits a little longer. */
+export const CLIENT_TIMEOUT_MS = 62_000;
+
 export const NOTICE_NOT_CONFIGURED =
   "AI answers are not switched on yet, so this is a sample answer from this device.";
 export const NOTICE_AI_FAILED =
@@ -56,6 +59,7 @@ export function createCouncilEngine(
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(request),
+        signal: AbortSignal.timeout(CLIENT_TIMEOUT_MS),
       });
       const body: unknown = await res.json().catch(() => null);
       if (res.ok && body && typeof body === "object" && "answer" in body) {

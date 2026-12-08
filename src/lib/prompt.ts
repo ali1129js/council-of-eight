@@ -6,6 +6,7 @@ export const GUARDRAIL_LINES = [
   "Never put quotation marks in a reason or in the decision. Write every vote in your own words, as an interpretation, never as a quote.",
   "Show each member's life years on the card.",
   "Do not give buy or sell orders. Do not use the words buy, sell or order (or kaufen, verkaufen) in reasons or in the decision.",
+  "A checker rejects the whole reply if a reason or the decision contains the words buy, sell or order, even in phrases like 'in order to' or 'order of magnitude'. Write 'to' instead of 'in order to', and use words like own, hold, add, reduce or exit instead of buy and sell.",
   "This is AI-generated education, not investment advice.",
   "Do not ask for or use personal identifiers, tax ids, account numbers or salary.",
   "If the user adds context, use it for this request only. Do not store it or log it.",
@@ -100,6 +101,6 @@ export function buildRepairPrompt(problems: string): string {
   return [
     "Your previous reply did not pass validation:",
     problems,
-    "Return the corrected JSON only, in the same shape, following every rule above.",
+    "Rewrite only the fields named above, avoiding the words or marks they mention, and keep every other field. Return the complete corrected JSON only, in the same shape, following every rule above.",
   ].join("\n");
 }
