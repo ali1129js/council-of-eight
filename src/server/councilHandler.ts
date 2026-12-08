@@ -114,7 +114,10 @@ export async function handleCouncil(rawBody: string, deps: HandlerDeps): Promise
     try {
       text = await deps.callModel({ apiKey, system: prompt.system, turns });
     } catch (error) {
-      log(`council: model call failed (${error instanceof Error ? error.name : "unknown"})`);
+      const status = (error as { status?: unknown }).status;
+      log(
+        `council: model call failed (${error instanceof Error ? error.name : "unknown"}, status ${String(status)}, attempt ${attempt})`,
+      );
       return {
         status: 502,
         body: { error: "model_failed", message: "The AI could not answer just now." },
@@ -124,7 +127,7 @@ export async function handleCouncil(rawBody: string, deps: HandlerDeps): Promise
       return { status: 200, body: { source: "ai", answer: parseModelReply(text) } };
     } catch (error) {
       if (!(error instanceof AnswerFormatError) || attempt === 2) break;
-      log("council: reply failed validation, sending one repair request");
+      log(`council: reply failed validation: ${error.message.slice(0, 300)}`);
       turns.push({ role: "model", text }, { role: "user", text: buildRepairPrompt(error.message) });
     }
   }
