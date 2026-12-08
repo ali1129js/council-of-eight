@@ -85,7 +85,8 @@ Two habits worth copying:
   if it is still the newest request.
 
 Accessibility: each card is a list item labelled by the member's name, the stance has a hidden
-"Vote:" prefix so it is not just a colour, members show initials (no photos), and a visually
+"Vote:" prefix so it is not just a colour, portraits are decorative (`alt=""`, the name is the
+heading), and a visually
 hidden `role="status"` live region reads one sentence with the verdict and the tally. The
 disclaimer footer is sticky, so it stays on screen in every state. Cards use `.card-3d` and only
 token colours.
@@ -125,32 +126,99 @@ free Hobby plan, so every push to `main` builds and deploys by itself. No card w
 paid plan was picked. Check that the live site matches what you tested: load the URL, ask a
 question, and confirm the footer and the "sample engine" note are there.
 
-The next three sections are the plan for CN-05, the real AI answers. None of it is built yet. The
-live site still uses the offline sample engine, and there is no key, no environment variable and
-no `/api` function.
+## 9. The round table: why a grid and not trigonometry
 
-## 9. Plan: structured LLM output with Zod (CN-05)
+There are two classic ways to put eight cards in a circle with CSS.
 
-A model returns text, and text can be wrong in shape: a missing vote, a typo in "Against", a ninth
-member. The answer schema from CN-03 already says what a valid answer looks like (eight votes and
-one decision card). The plan is to ask the model for JSON, run `schema.safeParse` on the reply and
-never render anything that fails. On failure the UI shows its error state, optionally after one
-retry. The same schema validates the mock engine today, so the UI cannot tell the two apart.
+1. **Trig or rotate.** Position every seat absolutely from the centre: either
+   `left: calc(50% + sin(var(--angle)) * var(--r))` and `top: calc(50% - cos(var(--angle)) * var(--r))`
+   (CSS has `sin()` and `cos()` now), or the older trick
+   `transform: rotate(var(--angle)) translateY(calc(-1 * var(--r))) rotate(calc(-1 * var(--angle)))`.
+   It gives a perfect circle, but absolute positioning takes the cards out of the flow. The radius
+   is fixed, so a long reason or a long final call simply overlaps its neighbours.
+2. **A grid shaped like a circle.** This app uses a 3 x 5 grid. Seat 0 sits top centre, seats 1 to
+   3 down the right side, seat 4 bottom centre, seats 5 to 7 up the left side. The final call spans
+   the three middle rows of the centre column. Side seats in the middle row are pushed outwards
+   (`justify-self: end` on the right) and corner seats tucked in, which bends the columns into a
+   curve. An oval `::before` element behind everything is the table top.
 
-## 10. Plan: keeping keys on the server (CN-05)
+The grid wins here because the text comes from an AI and its length is unknown. Grid rows grow
+with their content, so nothing overlaps, whatever Gemini writes. The seats live in an `<ol>` that
+uses `grid-template-rows: subgrid`, so they can share the outer grid with the final call while
+staying one list for screen readers.
 
-Anything in the browser bundle is public, so a model key can never go there. The plan is a small
-serverless function on the same Vercel project. The browser sends the question to `/api/ask`, the
-function reads the key from a server-side environment variable, calls the model and returns only
-the validated answer. The key never gets a `VITE_` prefix, because Vite copies those into the
-bundle. The owner creates the key and saves it in Vercel. The leak guard keeps checking that no
-key shape lands in the repo, and `.env` stays ignored by git.
+**DOM order is the reading order.** Placing seats with `grid-row` and `grid-column` moves them
+visually but not in the DOM. The `<ol>` lists them top first, then clockwise, which is the order
+Tab follows (each seat has `tabindex="0"` so it lifts on focus) and the order a screen reader
+reads them. The final call comes after the list, so it is read last, and on phones (below 900 px)
+it is shown last too, so sight and sound agree.
 
-## 11. Plan: prompt guardrails (CN-05)
+**Motion.** Seats fade in one after another (`animation-delay: calc(var(--seat) * 70ms)`), but only
+under `[data-motion="animated"]`. The animation uses the `scale` property, not `transform`, so it
+does not fight the card lift. Reduced motion turns it off.
 
-The prompt builder from CN-06 already holds the rules: votes are interpretations and not quotes,
-quotation marks only for source text, life years are shown, no buy or sell orders. The plan is to
-send those rules with every request, keep the user's context box inside a clearly marked block so
-it is treated as data and not as instructions, and to test the guardrails by sending questions the
-council must refuse. Schema validation checks the shape of the answer. It does not check the
-content, so the guardrails and the tests still matter.
+## 10. Image licensing
+
+A photo found on the web is not free to use. Wikimedia Commons lists the licence for each file:
+
+- **Public domain** (for example US government works, or old US photos whose copyright was not
+  renewed): free to use; a credit is still good practice.
+- **CC BY**: free to use and change, but you must credit the author, link the licence and say what
+  you changed.
+- **CC BY-SA**: like CC BY, and your changed version must carry the same licence.
+
+So each portrait has author, licence, link and "converted to grayscale, cropped" in
+`src/lib/portraits.ts`, a short credit under the seat, a full list with links under the table and
+in `CREDITS.md`. A test checks every file exists and is credited. If no free photo exists (Lynch,
+Housel), the seat shows initials. Faces are never generated: a made-up face of a real person
+would be fake.
+
+The leak guard bans image files in general. It now allows exactly one extra pattern, lowercase
+`.webp` files directly in `public/portraits/`, with tests that a nested file or a `.jpg` there
+still fails.
+
+## 11. Feature flags with types
+
+`src/lib/features.ts` holds `FEATURES: Features` with `showAdvancedQuestions: false`. The interface
+documents every flag in one place, and TypeScript catches a typo in a flag name. `MemberCard` reads
+the flag as the default of a `showQuestionBack` prop, so tests can render both modes without
+changing the global value. The data is not deleted: `questionBack` stays in the schema, the prompt
+and the engine output, so turning the flag on later needs no data migration.
+
+## 12. Keys stay on the server (CN-05)
+
+Anything in the browser bundle is public, so a model key can never go there. The browser posts
+the question to `/api/council`. The Vercel function (`api/council.ts`) reads
+`process.env.GEMINI_API_KEY`, calls Gemini with the key in an `x-goog-api-key` header (not in the
+URL, so it never appears in access logs) and returns only the validated answer. The key never gets
+a `VITE_` prefix, because Vite copies those into the bundle. A test checks that no client file
+mentions the key or imports the server code.
+
+The function itself is thin. All logic sits in `src/server/councilHandler.ts`, which takes the key,
+the council and a `callModel` function as arguments. Tests pass a fake model, so they cover the
+repair retry, the failures and the logging rule without a network or a key.
+
+Rules it follows:
+
+- Input is limited: the body to 4000 characters, the question to 500, the context to 1000, and
+  unknown fields are rejected (`.strict()`).
+- The question and the context are never logged. The only log lines are failure kinds such as
+  `model call failed (ModelHttpError)`; a test checks the log never contains them.
+- The reply is parsed as JSON and checked with the same Zod schema as the sample engine. If it
+  fails, the problems are sent back once ("repair retry"). A second failure returns 502.
+- Imports in the server path end in `.js` (`../lib/answer.js`), because Vercel runs the function as
+  Node ES modules, and Node needs the file extension. TypeScript maps `.js` to the `.ts` file.
+
+The browser side (`createCouncilEngine` in `src/lib/engine.ts`) falls back to the offline sample
+engine on any problem: no key (503), a model failure (502), a network error or an invalid answer.
+The final call then says **Sample answer**, and a note explains why. Real answers say **AI
+interpretation**. A note under the question label tells visitors not to type personal details,
+because questions are sent to Google's Gemini.
+
+## 13. Guardrails in the schema (CN-12)
+
+The prompt asks for no quotes and no orders, but a model can still write them, so the schema checks
+too. `guardrailIssue()` rejects double quotation marks (straight, curly, German low quotes and
+guillemets) and words like buy, sell, order, kaufen and verkaufen as whole words (so "border" is
+fine). It runs on every reason and on the final call. Apostrophes stay allowed, so "don't" works.
+All offline fixtures pass the same check.
