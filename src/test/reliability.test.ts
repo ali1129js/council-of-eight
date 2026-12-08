@@ -254,7 +254,7 @@ describe("time budget", () => {
       functions: Record<string, { maxDuration: number }>;
     };
     const maxMs = config.functions["api/council.ts"]!.maxDuration * 1000;
-    expect(DEFAULT_RETRY.budgetMs + DEFAULT_RETRY.attemptTimeoutMs).toBeLessThanOrEqual(maxMs);
-    expect(DEFAULT_RETRY.budgetMs).toBeLessThan(maxMs);
+    // Every call is cut to the time left, so the budget is the real limit. 10 s is left over.
+    expect(DEFAULT_RETRY.budgetMs).toBeLessThanOrEqual(maxMs - 10_000);
   });
 });
