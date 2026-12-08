@@ -12,6 +12,26 @@ principles, so all eight stay.
 
 > AI-generated education, not investment advice.
 
+## Live
+
+**https://council-of-eight.vercel.app**
+
+Answers on the live site come from the offline sample engine that runs in your browser. They are
+sample answers, not real AI answers: similar questions get the same sample answer. The screen says
+so above the question box.
+
+![Empty state in Gloss dark at 1280 px](docs/01-live-empty-gloss-dark.png)
+![Eight member cards and the decision card in Gloss dark at 1280 px](docs/02-live-answer-gloss-dark.png)
+
+## Stack
+
+- Vite, React 19 and strict TypeScript.
+- Zod for the council data file and the answer schema.
+- Vitest and Testing Library for tests, ESLint and Prettier for code quality.
+- Hosting: Vercel, free Hobby plan. The project is connected to this GitHub repo, so every push to
+  `main` deploys on its own. Build command `npm run build`, output folder `dist`. There is no
+  serverless function and no environment variable yet.
+
 ## Status
 
 Early scaffold. What exists today:
@@ -37,8 +57,10 @@ Early scaffold. What exists today:
   light and dark, at 1280 and 390 px. It uses the installed Chrome via `playwright-core` and is
   not part of CI.
 - The disclaimer footer, always visible.
+- A free Vercel Hobby deploy of the Vite build (CN-08).
 
-Not built yet: the serverless function (answers come from the offline sample engine for now).
+Not built yet: the serverless function (answers come from the offline sample engine for now). That
+is card CN-05 and needs a model key that only the repo owner creates.
 
 ## Develop
 

@@ -116,3 +116,41 @@ pass. Screenshots go to `../council-shots` so they never land in the repo.
 CI keeps running `guard`, `typecheck`, `lint`, `test` and `build` only. GitHub's runners could
 install a browser, but keeping CI browser-free keeps it fast and avoids a moving dependency; the
 e2e check is run by hand before a release.
+
+## 8. Going live on Vercel's free plan (CN-08)
+
+A Vite app builds to plain files in `dist/`, so a static host can serve it. Vercel detects Vite,
+runs `npm run build` and publishes `dist/`. I connected the GitHub repo to a Vercel project on the
+free Hobby plan, so every push to `main` builds and deploys by itself. No card was entered and no
+paid plan was picked. Check that the live site matches what you tested: load the URL, ask a
+question, and confirm the footer and the "sample engine" note are there.
+
+The next three sections are the plan for CN-05, the real AI answers. None of it is built yet. The
+live site still uses the offline sample engine, and there is no key, no environment variable and
+no `/api` function.
+
+## 9. Plan: structured LLM output with Zod (CN-05)
+
+A model returns text, and text can be wrong in shape: a missing vote, a typo in "Against", a ninth
+member. The answer schema from CN-03 already says what a valid answer looks like (eight votes and
+one decision card). The plan is to ask the model for JSON, run `schema.safeParse` on the reply and
+never render anything that fails. On failure the UI shows its error state, optionally after one
+retry. The same schema validates the mock engine today, so the UI cannot tell the two apart.
+
+## 10. Plan: keeping keys on the server (CN-05)
+
+Anything in the browser bundle is public, so a model key can never go there. The plan is a small
+serverless function on the same Vercel project. The browser sends the question to `/api/ask`, the
+function reads the key from a server-side environment variable, calls the model and returns only
+the validated answer. The key never gets a `VITE_` prefix, because Vite copies those into the
+bundle. The owner creates the key and saves it in Vercel. The leak guard keeps checking that no
+key shape lands in the repo, and `.env` stays ignored by git.
+
+## 11. Plan: prompt guardrails (CN-05)
+
+The prompt builder from CN-06 already holds the rules: votes are interpretations and not quotes,
+quotation marks only for source text, life years are shown, no buy or sell orders. The plan is to
+send those rules with every request, keep the user's context box inside a clearly marked block so
+it is treated as data and not as instructions, and to test the guardrails by sending questions the
+council must refuse. Schema validation checks the shape of the answer. It does not check the
+content, so the guardrails and the tests still matter.
