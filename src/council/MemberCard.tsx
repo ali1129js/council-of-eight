@@ -1,5 +1,9 @@
+import type { CSSProperties } from "react";
 import type { Vote } from "../lib/answer";
 import { formatLifeYears, type Member } from "../lib/council";
+import { FEATURES } from "../lib/features";
+import { portraitFor, shortCredit } from "../lib/portraits";
+import { Avatar } from "./Avatar";
 
 const STANCE_CLASS = {
   For: "vote-for",
@@ -10,17 +14,32 @@ const STANCE_CLASS = {
 interface Props {
   member: Member;
   vote: Vote;
+  /** Seat number around the table, 0 = top, then clockwise. */
+  seat?: number;
+  /** Learned-investor mode. Defaults to the feature flag, which is off. */
+  showQuestionBack?: boolean;
 }
 
-/** One council member: initials (no photos), life years, the stance, the reason and a question back. */
-export function MemberCard({ member, vote }: Props) {
+/** One seat at the table: portrait, name, life years, the vote and the reason. */
+export function MemberCard({
+  member,
+  vote,
+  seat = 0,
+  showQuestionBack = FEATURES.showAdvancedQuestions,
+}: Props) {
   const headingId = `member-${member.id}`;
+  const portrait = portraitFor(member.id);
+  const style = { "--seat": seat } as CSSProperties;
   return (
-    <li className="member-card card-3d" aria-labelledby={headingId} data-testid="member-card">
+    <li
+      className={`member-card seat seat-${seat} card-3d`}
+      aria-labelledby={headingId}
+      data-testid="member-card"
+      tabIndex={0}
+      style={style}
+    >
       <div className="member-head">
-        <span className="initials" aria-hidden="true">
-          {member.initials}
-        </span>
+        <Avatar member={member} />
         <div className="member-meta">
           <h3 id={headingId}>{member.name}</h3>
           <p className="life-years">{formatLifeYears(member.lifeYears)}</p>
@@ -31,9 +50,12 @@ export function MemberCard({ member, vote }: Props) {
         {vote.stance}
       </p>
       <p className="reason">{vote.reason}</p>
-      <p className="question-back">
-        <span className="label">Asks you:</span> {vote.questionBack}
-      </p>
+      {showQuestionBack ? (
+        <p className="question-back" data-testid="question-back">
+          <span className="label">Asks you:</span> {vote.questionBack}
+        </p>
+      ) : null}
+      {portrait ? <p className="photo-credit">{shortCredit(portrait)}</p> : null}
     </li>
   );
 }

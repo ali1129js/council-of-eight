@@ -94,8 +94,25 @@ function isAllowedDocsScreenshot(rel, name) {
     !/cross/i.test(name)
   );
 }
+/**
+ * Member portraits: grayscale WebP files directly in public/portraits/, named after a member
+ * id (lowercase letters only). Every one is credited in CREDITS.md and src/lib/portraits.ts.
+ */
+function isAllowedPortrait(rel, name) {
+  const parts = path.normalize(rel).split(path.sep);
+  return (
+    parts.length === 3 &&
+    parts[0] === "public" &&
+    parts[1] === "portraits" &&
+    /^[a-z]+\.webp$/.test(name)
+  );
+}
 function isBannedName(rel, name) {
-  return BANNED_FILE.some((r) => r.test(name)) && !isAllowedDocsScreenshot(rel, name);
+  return (
+    BANNED_FILE.some((r) => r.test(name)) &&
+    !isAllowedDocsScreenshot(rel, name) &&
+    !isAllowedPortrait(rel, name)
+  );
 }
 
 const hits = [];

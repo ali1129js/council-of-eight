@@ -1,4 +1,5 @@
 import { tally, type Answer } from "../lib/answer";
+import { SOURCE_LABEL, type AnswerSource } from "../lib/engine";
 
 const STANCE_CLASS = {
   For: "vote-for",
@@ -8,14 +9,19 @@ const STANCE_CLASS = {
 
 interface Props {
   answer: Answer;
+  source?: AnswerSource;
 }
 
-export function DecisionCard({ answer }: Props) {
+/** The final call, shown in the centre of the table. */
+export function DecisionCard({ answer, source = "sample" }: Props) {
   const { decision } = answer;
   const counts = tally(answer.votes);
   return (
     <section className="decision-card card-3d" aria-labelledby="decision-heading">
-      <h3 id="decision-heading">Decision</h3>
+      <p className={`source-badge source-${source}`} data-testid="source-label">
+        {SOURCE_LABEL[source]}
+      </p>
+      <h3 id="decision-heading">Final call</h3>
       <p className={`pill ${STANCE_CLASS[decision.verdict]}`}>
         <span className="sr-only">Verdict: </span>
         {decision.verdict}

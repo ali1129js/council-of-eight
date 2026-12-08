@@ -1,4 +1,4 @@
-import type { Answer } from "./answer";
+import { parseAnswer, type Answer } from "./answer";
 import { mockAnswer } from "./mockEngine";
 
 export interface AskRequest {
@@ -6,14 +6,73 @@ export interface AskRequest {
   context?: string;
 }
 
+/** Where an answer came from. The UI labels AI answers and sample answers differently. */
+export type AnswerSource = "ai" | "sample";
+
+/** Label on the final call, so a sample answer is never mistaken for an AI one. */
+export const SOURCE_LABEL: Readonly<Record<AnswerSource, string>> = {
+  ai: "AI interpretation",
+  sample: "Sample answer",
+};
+
+export interface CouncilReply {
+  answer: Answer;
+  source: AnswerSource;
+  /** Short reason shown when the app fell back to the sample engine. */
+  notice?: string;
+}
+
 /** Anything that turns a question into a validated council answer. */
-export type AskEngine = (request: AskRequest) => Promise<Answer>;
+export type AskEngine = (request: AskRequest) => Promise<CouncilReply>;
 
 /**
- * Default engine: the deterministic offline mock. It runs on this device, needs no key and
- * ignores the context box. A real model engine (CN-05) can be swapped in with the same shape.
+ * The deterministic offline mock. It runs on this device, needs no key and ignores the
+ * context box.
  */
-export const offlineEngine: AskEngine = async ({ question }) => mockAnswer(question);
+export const offlineEngine: AskEngine = async ({ question }) => ({
+  answer: mockAnswer(question),
+  source: "sample",
+});
+
+export const NOTICE_NOT_CONFIGURED =
+  "AI answers are not switched on yet, so this is a sample answer from this device.";
+export const NOTICE_AI_FAILED =
+  "The AI could not answer just now, so this is a sample answer from this device.";
+
+/**
+ * Default engine: ask the server function (/api/council), which holds the Gemini key. If the
+ * key is missing, the call fails, or the reply does not validate, fall back to the offline
+ * sample engine and say so. The key is never in the browser; only the question and the
+ * optional context are sent.
+ */
+export function createCouncilEngine(
+  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  url = "/api/council",
+): AskEngine {
+  return async (request) => {
+    let notice = NOTICE_AI_FAILED;
+    try {
+      const res = await fetchImpl(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(request),
+      });
+      const body: unknown = await res.json().catch(() => null);
+      if (res.ok && body && typeof body === "object" && "answer" in body) {
+        return { answer: parseAnswer(body.answer), source: "ai" };
+      }
+      if (body && typeof body === "object" && "error" in body && body.error === "not_configured") {
+        notice = NOTICE_NOT_CONFIGURED;
+      }
+    } catch {
+      // Network error or an answer that failed validation: use the sample engine below.
+    }
+    const sample = await offlineEngine(request);
+    return { ...sample, notice };
+  };
+}
+
+export const councilEngine: AskEngine = createCouncilEngine();
 
 /** Turn any thrown value into a short message for the error state. */
 export function errorMessage(error: unknown): string {

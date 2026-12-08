@@ -66,4 +66,21 @@ describe("leak guard", () => {
   it("blocks logo, archive and image file names", () => {
     expect(scanDir({ "logo.svg": "<svg/>" }).status).toBe(1);
   });
+
+  it("allows member portraits only as lowercase .webp directly in public/portraits/", () => {
+    fs.mkdirSync(path.join(dir, "public", "portraits", "nested"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "public", "portraits", "buffett.webp"), "x");
+    expect(spawnSync("node", [guard, dir], { encoding: "utf8" }).status).toBe(0);
+    fs.writeFileSync(path.join(dir, "public", "portraits", "nested", "a.webp"), "x");
+    expect(spawnSync("node", [guard, dir], { encoding: "utf8" }).status).toBe(1);
+    fs.rmSync(path.join(dir, "public", "portraits", "nested"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "public", "portraits", "photo.jpg"), "x");
+    expect(spawnSync("node", [guard, dir], { encoding: "utf8" }).status).toBe(1);
+  });
+
+  it("still blocks images elsewhere in public/", () => {
+    fs.mkdirSync(path.join(dir, "public"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "public", "face.webp"), "x");
+    expect(spawnSync("node", [guard, dir], { encoding: "utf8" }).status).toBe(1);
+  });
 });
