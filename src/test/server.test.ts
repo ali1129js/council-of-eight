@@ -11,7 +11,8 @@ import {
   type CallModel,
   type ModelCall,
 } from "../server/councilHandler";
-import { DEFAULT_GEMINI_MODEL, ModelHttpError, createGeminiCall } from "../server/gemini";
+import { RESPONSE_SCHEMA, createGeminiCall } from "../server/gemini";
+import { DEFAULT_MODELS, ModelHttpError } from "../server/reliability";
 
 const council = parseCouncil(
   JSON.parse(readFileSync(resolve(__dirname, "../../public/council.json"), "utf8")),
@@ -23,7 +24,7 @@ const body = (question: string, context?: string) =>
 const KEY = ["test", "key", "value"].join("-");
 
 function deps(callModel: CallModel, log = vi.fn()) {
-  return { apiKey: KEY, council, callModel, log };
+  return { apiKey: KEY, council, callModel, log, retry: { sleep: async () => undefined } };
 }
 
 describe("/api/council handler (mocked model)", () => {
@@ -33,6 +34,9 @@ describe("/api/council handler (mocked model)", () => {
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({ source: "ai" });
     const call = callModel.mock.calls[0]![0] as ModelCall;
+    expect(r.body).toMatchObject({
+      meta: { model: DEFAULT_MODELS[0], attempts: 1, repaired: false },
+    });
     for (const line of GUARDRAIL_LINES) expect(call.system).toContain(line);
     expect(call.system).toContain("Reply with JSON only");
     expect(call.turns).toEqual([{ role: "user", text: "Question: Should I start an ETF?" }]);
@@ -57,12 +61,12 @@ describe("/api/council handler (mocked model)", () => {
     expect(second.turns[2]!.text).toMatch(/did not pass validation/);
   });
 
-  it("gives up after one repair retry, so the client can fall back", async () => {
+  it("gives up after two repair retries, so the client can fall back", async () => {
     const callModel = vi.fn<CallModel>().mockResolvedValue("not json");
     const r = await handleCouncil(body("Is gold safe?"), deps(callModel));
     expect(r.status).toBe(502);
-    expect(r.body).toMatchObject({ error: "model_failed" });
-    expect(callModel).toHaveBeenCalledTimes(2);
+    expect(r.body).toMatchObject({ error: "model_failed", attempts: 3 });
+    expect(callModel).toHaveBeenCalledTimes(3);
   });
 
   it("rejects an AI reply that breaks the CN-12 guardrails", async () => {
@@ -115,22 +119,60 @@ describe("Gemini call", () => {
     const fetchImpl = vi
       .fn<typeof fetch>()
       .mockResolvedValue(Response.json({ candidates: [{ content: { parts: [{ text: good }] } }] }));
-    const call = createGeminiCall(undefined, fetchImpl);
-    const text = await call({ apiKey: KEY, system: "S", turns: [{ role: "user", text: "Q" }] });
+    const call = createGeminiCall(fetchImpl);
+    const text = await call({
+      apiKey: KEY,
+      system: "S",
+      turns: [{ role: "user", text: "Q" }],
+      model: "some-model",
+      timeoutMs: 5000,
+    });
     expect(text).toBe(good);
     const [url, init] = fetchImpl.mock.calls[0]!;
-    expect(String(url)).toContain(`/models/${DEFAULT_GEMINI_MODEL}:generateContent`);
+    expect(String(url)).toContain("/models/some-model:generateContent");
     expect(String(url)).not.toContain(KEY);
     expect((init?.headers as Record<string, string>)["x-goog-api-key"]).toBe(KEY);
-    const sent = JSON.parse(String(init?.body)) as { systemInstruction: unknown };
+    const sent = JSON.parse(String(init?.body)) as {
+      systemInstruction: unknown;
+      generationConfig: { responseMimeType: string; responseSchema: unknown };
+    };
     expect(sent.systemInstruction).toEqual({ parts: [{ text: "S" }] });
+    expect(sent.generationConfig.responseMimeType).toBe("application/json");
+    expect(sent.generationConfig.responseSchema).toEqual(
+      JSON.parse(JSON.stringify(RESPONSE_SCHEMA)),
+    );
   });
 
   it("throws on an HTTP error without reading the body", async () => {
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(new Response("x", { status: 403 }));
     await expect(
-      createGeminiCall(undefined, fetchImpl)({ apiKey: KEY, system: "S", turns: [] }),
+      createGeminiCall(fetchImpl)({
+        apiKey: KEY,
+        system: "S",
+        turns: [],
+        model: "m",
+        timeoutMs: 1000,
+      }),
     ).rejects.toThrow(ModelHttpError);
+  });
+
+  it("reads Retry-After from the headers", async () => {
+    const res = new Response("x", { status: 429, headers: { "retry-after": "3" } });
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(res);
+    await expect(
+      createGeminiCall(fetchImpl)({
+        apiKey: KEY,
+        system: "S",
+        turns: [],
+        model: "m",
+        timeoutMs: 1000,
+      }),
+    ).rejects.toMatchObject({ status: 429, retryAfterMs: 3000 });
+  });
+
+  it("the response schema lists exactly the eight member ids", () => {
+    const ids = RESPONSE_SCHEMA.properties.votes.items.properties.memberId.enum;
+    expect([...ids]).toEqual(council.members.map((m) => m.id));
   });
 });
 
