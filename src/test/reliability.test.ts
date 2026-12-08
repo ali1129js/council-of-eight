@@ -247,3 +247,14 @@ describe("callWithRetry", () => {
     expect(state.attempts).toBe(6);
   });
 });
+
+describe("time budget", () => {
+  it("stays below the maxDuration in vercel.json, with room for the response", () => {
+    const config = JSON.parse(readFileSync(resolve(__dirname, "../../vercel.json"), "utf8")) as {
+      functions: Record<string, { maxDuration: number }>;
+    };
+    const maxMs = config.functions["api/council.ts"]!.maxDuration * 1000;
+    expect(DEFAULT_RETRY.budgetMs + DEFAULT_RETRY.attemptTimeoutMs).toBeLessThanOrEqual(maxMs);
+    expect(DEFAULT_RETRY.budgetMs).toBeLessThan(maxMs);
+  });
+});

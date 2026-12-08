@@ -243,8 +243,8 @@ What a reliable call needs, in `src/server/reliability.ts`:
   fallback list contained a retired model (404) and all models returned 503 in the same ten
   seconds, so three calls still failed after only 13 s of a 48 s budget. Spending the whole budget
   on spaced-out rounds, and dropping a model that answers 404, fixes both.
-- **Keep a time budget.** The function may run 60 s (`vercel.json`). The code works for at most
-  48 s in total, every call's timeout is cut to the time left, and no call starts with less than
+- **Keep a time budget.** The function may run 90 s (`vercel.json`). The code works for at most
+  75 s in total, every call's timeout is cut to the time left, and no call starts with less than
   4 s left. Retries are only safe if the sum of all of them stays under the limit.
 - **Repair what the guardrail rejects.** A reply that fails Zod or the guardrail is sent back with
   the problems, up to twice, to the same model. The prompt also tells the model that "in order to"

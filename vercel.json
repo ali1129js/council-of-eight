@@ -3,7 +3,7 @@
   "functions": {
     "api/council.ts": {
       "includeFiles": "public/council.json",
-      "maxDuration": 60
+      "maxDuration": 90
     }
   }
 }

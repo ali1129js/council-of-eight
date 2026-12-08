@@ -34,8 +34,8 @@ export const offlineEngine: AskEngine = async ({ question }) => ({
   source: "sample",
 });
 
-/** The server gives up after 48 s of work (maxDuration 60 s), so the browser waits a little longer. */
-export const CLIENT_TIMEOUT_MS = 62_000;
+/** The server gives up after 75 s of work (maxDuration 90 s), so the browser waits a little longer. */
+export const CLIENT_TIMEOUT_MS = 92_000;
 
 export const NOTICE_NOT_CONFIGURED =
   "AI answers are not switched on yet, so this is a sample answer from this device.";

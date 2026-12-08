@@ -6,7 +6,7 @@ import type { CallModel, ModelCall, ModelResult } from "./councilHandler.js";
 export const DEFAULT_MODELS = [
   "gemini-3.5-flash-lite",
   "gemini-3.1-flash-lite",
-  "gemini-3.6-flash",
+  "gemini-3.8-flash",
 ] as const;
 
 export interface RetryOptions {
@@ -27,11 +27,11 @@ export interface RetryOptions {
   random: () => number;
 }
 
-/** maxDuration in vercel.json is 60 s. 48 s of work leaves room for parsing and the response. */
+/** maxDuration in vercel.json is 90 s. 75 s of work leaves room for parsing and the response. */
 export const DEFAULT_RETRY: RetryOptions = {
   models: DEFAULT_MODELS,
   maxRounds: 8,
-  budgetMs: 48_000,
+  budgetMs: 75_000,
   attemptTimeoutMs: 20_000,
   minAttemptMs: 4_000,
   baseDelayMs: 1_000,
