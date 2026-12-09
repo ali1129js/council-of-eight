@@ -20,7 +20,8 @@
   --font-body: var(--font-sans);
   --text-muted: var(--muted);
   --on-accent: var(--primary-fg);
-  --danger: var(--vote-against-fg);
+  /* Error text and error borders. --danger-text exists in Gloss light, Gloss dark and Neon dark; elsewhere the vote-against foreground is used. */
+  --danger: var(--danger-text, var(--vote-against-fg));
   --radius-pill: var(--pill-radius);
   /* Motion is static by default: 0ms. data-motion="animated" turns shorter UI transitions on. */
   --motion-duration: 0ms;
