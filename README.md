@@ -23,8 +23,8 @@ is built on principles, so all eight stay.
   at once) and a three-step strip: ask, the council votes, the final call.
 - **The question box gets out of the way.** After an answer it folds into an "Ask another question"
   bar under the table. The bar opens the full form again and moves focus into the question box.
-- **Faces.** Freely licensed Wikimedia Commons portraits, round and in grayscale, with a credit under
-  each one and in [CREDITS.md](CREDITS.md). Peter Lynch and Morgan Housel have no free photo, so they
+- **Faces.** Freely licensed Wikimedia Commons portraits, round and in grayscale, credited once in the
+  "Photo credits" list under the table and in [CREDITS.md](CREDITS.md). Peter Lynch and Morgan Housel have no free photo, so they
   get an initials monogram. No face is generated.
 - **Round table.** On screens 900 px and wider the eight seats sit around an oval table, top first,
   then clockwise, with the final call in the centre. Below 900 px the seats stack in one column and

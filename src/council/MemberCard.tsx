@@ -2,7 +2,6 @@ import type { CSSProperties } from "react";
 import type { Vote } from "../lib/answer";
 import { formatLifeYears, type Member } from "../lib/council";
 import { FEATURES } from "../lib/features";
-import { portraitFor, shortCredit } from "../lib/portraits";
 import { Avatar } from "./Avatar";
 
 const STANCE_CLASS = {
@@ -28,7 +27,6 @@ export function MemberCard({
   showQuestionBack = FEATURES.showAdvancedQuestions,
 }: Props) {
   const headingId = `member-${member.id}`;
-  const portrait = portraitFor(member.id);
   const style = { "--seat": seat } as CSSProperties;
   return (
     <li
@@ -55,7 +53,6 @@ export function MemberCard({
           <span className="label">Asks you:</span> {vote.questionBack}
         </p>
       ) : null}
-      {portrait ? <p className="photo-credit">{shortCredit(portrait)}</p> : null}
     </li>
   );
 }

@@ -502,12 +502,6 @@ textarea {
 .seat .reason {
   margin: 0;
 }
-.photo-credit {
-  margin: var(--space-2) 0 0;
-  font-size: 0.75rem;
-  line-height: 1.35;
-  color: var(--text-muted);
-}
 .source-badge {
   display: inline-block;
   margin: 0 0 var(--space-2);
@@ -647,6 +641,191 @@ textarea {
 }
 @media (prefers-reduced-motion: reduce) {
   [data-motion="animated"] .seat {
+    animation: none !important;
+  }
+}
+
+/* ---------- Thinking state ----------
+  Centred in the viewport while the council waits for the AI answer. Colours come from the
+  theme tokens only. Static is the default: the same layout with nothing moving. Motion is
+  added only under [data-motion="animated"], and never with prefers-reduced-motion. */
+.thinking-hold {
+  min-height: 60vh;
+}
+.thinking-overlay {
+  --stage: min(20rem, 78vw, 46vh);
+  --seat-size: clamp(2.5rem, calc(var(--stage) * 0.2), 3.5rem);
+  --orbit: calc(var(--stage) / 2 - var(--seat-size) / 2);
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  overflow: auto;
+  background: var(--bg);
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+}
+.thinking-panel {
+  width: min(100%, 30rem);
+  padding: var(--space-6) var(--space-4);
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--card-bg, var(--surface));
+  box-shadow: var(--card-shadow);
+  text-align: center;
+}
+.thinking-stage {
+  position: relative;
+  width: var(--stage);
+  height: var(--stage);
+  margin: 0 auto var(--space-4);
+}
+.thinking-core {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 28%;
+  height: 28%;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  background: var(--surface-2, var(--surface));
+}
+.thinking-core::before,
+.thinking-core::after {
+  content: "";
+  position: absolute;
+  inset: 22%;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.thinking-core::after {
+  inset: -28%;
+  background: none;
+  border: 2px solid var(--accent);
+  opacity: 0.45;
+}
+.thinking-ring {
+  position: absolute;
+  inset: 0;
+}
+.thinking-seat {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--seat-size);
+  height: var(--seat-size);
+  margin: calc(var(--seat-size) / -2) 0 0 calc(var(--seat-size) / -2);
+  transform: rotate(calc(var(--i) * 45deg)) translateY(calc(var(--orbit) * -1))
+    rotate(calc(var(--i) * -45deg));
+}
+.thinking-seat-inner {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.thinking-seat .avatar {
+  width: 100%;
+  height: 100%;
+  font-size: calc(var(--seat-size) * 0.36);
+  box-shadow: 2px 2px 2px 1px #000;
+}
+.thinking-seat-inner::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  opacity: 0;
+  pointer-events: none;
+}
+.thinking-text {
+  margin: 0 0 var(--space-2);
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--text);
+}
+.thinking-sub {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+@keyframes thinking-orbit {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes thinking-orbit-back {
+  to {
+    rotate: -360deg;
+  }
+}
+@keyframes thinking-pulse {
+  0%,
+  70%,
+  100% {
+    scale: 1;
+  }
+  35% {
+    scale: 1.14;
+  }
+}
+@keyframes thinking-halo {
+  0%,
+  70%,
+  100% {
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.9;
+  }
+}
+@keyframes thinking-core {
+  0%,
+  100% {
+    scale: 1;
+    opacity: 0.45;
+  }
+  50% {
+    scale: 1.18;
+    opacity: 0.15;
+  }
+}
+@keyframes thinking-out {
+  to {
+    opacity: 0;
+  }
+}
+[data-motion="animated"] .thinking-ring {
+  animation: thinking-orbit 28s linear infinite;
+}
+[data-motion="animated"] .thinking-seat-inner {
+  animation:
+    thinking-orbit-back 28s linear infinite,
+    thinking-pulse 2.4s ease-in-out infinite;
+  animation-delay: 0s, calc(var(--i) * 300ms);
+}
+[data-motion="animated"] .thinking-seat-inner::after {
+  animation: thinking-halo 2.4s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 300ms);
+}
+[data-motion="animated"] .thinking-core::after {
+  animation: thinking-core 2.4s ease-in-out infinite;
+}
+[data-motion="animated"] .thinking-overlay.is-leaving {
+  /* Keep THINKING_EXIT_MS in Thinking.tsx in sync with this duration. */
+  animation: thinking-out 0.32s ease both;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-motion="animated"] .thinking-ring,
+  [data-motion="animated"] .thinking-seat-inner,
+  [data-motion="animated"] .thinking-seat-inner::after,
+  [data-motion="animated"] .thinking-core::after,
+  [data-motion="animated"] .thinking-overlay.is-leaving {
     animation: none !important;
   }
 }

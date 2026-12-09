@@ -6,8 +6,8 @@ Every portrait is from Wikimedia Commons and is freely licensed (CC BY, CC BY-SA
 domain). Each file was cropped to a square around the face, converted to grayscale and resized
 to 256 px as WebP. The app also applies a CSS `grayscale(1)` filter. No face was generated,
 edited beyond the crop and grayscale, or invented. The same credits are in
-`src/lib/portraits.ts`, under each seat in the app, and in the "Photo credits" list under the
-table.
+`src/lib/portraits.ts` and in the single "Photo credits" list under the table in the app. The
+cards themselves carry no credit line.
 
 | File in `public/portraits/` | Commons file                                                                                                                                                                           | Author                                 | Licence                                                                            | Changes                                                   |
 | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------- |
