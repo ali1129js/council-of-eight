@@ -2,6 +2,7 @@
  * Freely licensed portraits from Wikimedia Commons, stored in public/portraits/.
  * Each file was cropped to a square around the face, converted to grayscale and resized to
  * 256 px (WebP). Members with no free photo on Commons get an initials monogram instead.
+ * Credits are shown once, in the "Photo credits" list under the table (not on the cards).
  * Full list with links: CREDITS.md.
  */
 export interface Portrait {
@@ -78,11 +79,6 @@ export const PORTRAITS: Readonly<Record<string, Portrait | null>> = {
     changes: "cropped to André Kostolany (left), converted to grayscale",
   },
 };
-
-/** Short credit for under a portrait, e.g. "Photo: Nick, CC BY 2.0, converted to grayscale, cropped". */
-export function shortCredit(p: Portrait): string {
-  return `Photo: ${p.author}, ${p.licence}, ${p.changes}`;
-}
 
 export function portraitFor(memberId: string): Portrait | null {
   return PORTRAITS[memberId] ?? null;

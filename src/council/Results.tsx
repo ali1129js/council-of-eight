@@ -1,4 +1,4 @@
-import type { Ref } from "react";
+import { useEffect, useState, type Ref } from "react";
 import { MEMBER_IDS } from "../lib/answer";
 import { announce, type ResultState } from "./announce";
 export type { ResultState } from "./announce";
@@ -6,6 +6,7 @@ import type { Council } from "../lib/council";
 import { DecisionCard } from "./DecisionCard";
 import { MemberCard } from "./MemberCard";
 import { PhotoCredits } from "./PhotoCredits";
+import { Thinking, THINKING_EXIT_MS } from "./Thinking";
 
 interface Props {
   state: ResultState;
@@ -15,8 +16,30 @@ interface Props {
   headingRef?: Ref<HTMLHeadingElement>;
 }
 
+/**
+ * True while the thinking overlay is fading out after the answer arrived. Only happens with
+ * motion on: static and reduced motion swap straight to the cards.
+ */
+function useThinkingExit(thinking: boolean): boolean {
+  const [was, setWas] = useState(thinking);
+  const [leaving, setLeaving] = useState(false);
+  if (was !== thinking) {
+    setWas(thinking);
+    setLeaving(!thinking && document.documentElement.dataset.motion === "animated");
+  }
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = setTimeout(() => setLeaving(false), THINKING_EXIT_MS);
+    return () => clearTimeout(timer);
+  }, [leaving]);
+  return leaving;
+}
+
 export function Results({ state, council, onRetry, headingRef }: Props) {
   const byId = new Map(council.members.map((m) => [m.id, m]));
+  const thinking = state.kind === "loading";
+  const leaving = useThinkingExit(thinking);
+  const ring = MEMBER_IDS.flatMap((id) => byId.get(id) ?? []);
   return (
     <section
       className="results"
@@ -38,11 +61,8 @@ export function Results({ state, council, onRetry, headingRef }: Props) {
         </p>
       ) : null}
 
-      {state.kind === "loading" ? (
-        <p className="state-note" data-testid="state-loading">
-          The council is thinking…
-        </p>
-      ) : null}
+      {thinking || leaving ? <Thinking members={ring} leaving={leaving && !thinking} /> : null}
+      {thinking ? <div className="thinking-hold" aria-hidden="true" /> : null}
 
       {state.kind === "error" ? (
         <div className="state-note state-error" data-testid="state-error">

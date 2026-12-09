@@ -257,3 +257,20 @@ What a reliable call needs, in `src/server/reliability.ts`:
 
 The clock, the sleep and the random source are passed in, so the tests run backoff and budget
 cases instantly with a fake clock instead of waiting.
+
+## A thinking state that respects motion
+
+The wait for the AI can take a minute, so the "thinking" view is a fixed, centred panel with the
+eight members on a ring. Three habits keep it safe:
+
+- **Static is the base, motion is the add-on.** The layout and every colour are in the plain rules.
+  Only `[data-motion="animated"]` rules add the slow orbit and the pulses, and a reduced-motion
+  block cancels them again. A test reads the CSS and fails if an animation escapes that scope.
+- **Say it once.** The overlay is `aria-hidden`; the one polite live region in `Results` announces
+  "The council is thinking." So screen readers do not hear it twice.
+- **Reserve the space.** The overlay is `position: fixed`, and a placeholder keeps the page height
+  while it shows, so the cards do not make the page jump when they arrive. Focus then moves to the
+  results heading.
+
+Credits follow the same rule of one place: the "Photo credits" list under the table is the only
+credit, so the cards stay clean.
