@@ -141,6 +141,22 @@ describe("universal tokens", () => {
   });
 });
 
+describe("error text colour (--danger)", () => {
+  it("is at least 4.5:1 on the page, surface and input colours of every theme and scheme", () => {
+    const bad = Object.entries(tokens).flatMap(([key, t]) => {
+      const fg = hexes(t["danger-text"] ?? t["vote-against-fg"])[0];
+      if (!fg) return [`${key}: no error text colour`];
+      return ["bg", "bg-2", "surface", "surface-2", "input-bg"].flatMap((name) => {
+        const bg = hexes(t[name])[0];
+        if (!bg) return [];
+        const value = aa(ratio(fg, bg));
+        return value >= AA ? [] : [`${key}: ${fg} on ${name} ${bg} is ${value}`];
+      });
+    });
+    expect(bad).toEqual([]);
+  });
+});
+
 describe("token layer rules", () => {
   it("is static unless data-motion is animated, and reduced motion always wins", () => {
     expect(css).toMatch(/--motion-duration:\s*0ms/);
