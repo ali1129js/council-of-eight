@@ -27,6 +27,7 @@ export const THEME_LABELS: Readonly<Record<Theme, string>> = {
 export const SCHEME_KEY = "council.scheme";
 export const MOTION_KEY = "council.motion";
 export const THEME_KEY = "council.theme";
+export const DRAFT_QUESTION_KEY = "council.draftQuestion";
 
 /** Reads a saved choice and validates it. Anything unknown or unreadable falls back. */
 function read<T>(key: string, schema: z.ZodType<T>, fallback: T): T {
@@ -60,3 +61,20 @@ export const loadTheme = (fallback: Theme = DEFAULT_THEME): Theme =>
 export const saveScheme = (scheme: Scheme): void => write(SCHEME_KEY, scheme);
 export const saveMotion = (motion: Motion): void => write(MOTION_KEY, motion);
 export const saveTheme = (theme: Theme): void => write(THEME_KEY, theme);
+
+/** Autosaved draft question only (context is never stored). */
+export const loadDraftQuestion = (): string => read(DRAFT_QUESTION_KEY, z.string(), "");
+export const saveDraftQuestion = (draft: string): void => {
+  if (draft.length === 0) {
+    clearDraftQuestion();
+  } else {
+    write(DRAFT_QUESTION_KEY, draft);
+  }
+};
+export const clearDraftQuestion = (): void => {
+  try {
+    localStorage.removeItem(DRAFT_QUESTION_KEY);
+  } catch {
+    // Storage can be blocked; ignore.
+  }
+};
