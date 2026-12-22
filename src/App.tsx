@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { COUNCIL_SHORTCUTS, resolveHelpShortcut } from "./lib/shortcuts";
 import { loadMotion, loadScheme, loadTheme, saveMotion, saveScheme, saveTheme } from "./lib/prefs";
 import type { Motion, Scheme, Theme } from "./lib/prefs";
 import { loadCouncil, type Council } from "./lib/council";
@@ -33,6 +34,45 @@ export function App({ loadMembers = loadCouncil, engine = councilEngine }: Props
   const [askOpen, setAskOpen] = useState(true);
   const focusTarget = useRef<"results" | "question" | null>(null);
   const resultsHeading = useRef<HTMLHeadingElement>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const helpBtnRef = useRef<HTMLButtonElement>(null);
+  const closeHelpRef = useRef<HTMLButtonElement>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+
+  const openHelp = useCallback((opener?: HTMLElement | null) => {
+    returnFocusRef.current =
+      opener ??
+      (document.activeElement instanceof HTMLElement ? document.activeElement : helpBtnRef.current);
+    setHelpOpen(true);
+  }, []);
+
+  const closeHelp = useCallback(() => {
+    setHelpOpen(false);
+    const target = returnFocusRef.current ?? helpBtnRef.current;
+    returnFocusRef.current = null;
+    if (target && target.isConnected) {
+      target.focus();
+    }
+  }, []);
+
+  useEffect(() => {
+    if (helpOpen) closeHelpRef.current?.focus();
+  }, [helpOpen]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const action = resolveHelpShortcut(event, helpOpen);
+      if (action === "open") {
+        event.preventDefault();
+        openHelp();
+      } else if (action === "close") {
+        event.preventDefault();
+        closeHelp();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [helpOpen, openHelp, closeHelp]);
   const lastRequest = useRef<AskRequest | null>(null);
   const requestId = useRef(0);
   const locked = prefersReducedMotion();
@@ -141,6 +181,17 @@ export function App({ loadMembers = loadCouncil, engine = councilEngine }: Props
                 saveMotion(next);
               }}
             />
+            <button
+              ref={helpBtnRef}
+              type="button"
+              className="btn"
+              aria-label="Keyboard shortcuts (?)"
+              aria-haspopup="dialog"
+              aria-expanded={helpOpen}
+              onClick={() => openHelp(helpBtnRef.current)}
+            >
+              ?
+            </button>
           </div>
         </header>
         <main id="main">
@@ -192,6 +243,70 @@ export function App({ loadMembers = loadCouncil, engine = councilEngine }: Props
         </main>
       </div>
       <Footer />
+      {helpOpen ? (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0, 0, 0, 0.45)",
+            display: "grid",
+            placeItems: "center",
+            zIndex: 100,
+            padding: "1rem",
+          }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeHelp();
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="council-shortcuts-title"
+            className="card-3d"
+            style={{
+              maxWidth: 420,
+              width: "100%",
+              padding: "1.25rem",
+              background: "var(--surface, #1e2329)",
+              borderRadius: "12px",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: "0.75rem",
+                marginBottom: "0.75rem",
+              }}
+            >
+              <h2 id="council-shortcuts-title" style={{ margin: 0 }}>
+                Keyboard shortcuts
+              </h2>
+              <button ref={closeHelpRef} type="button" className="btn" onClick={closeHelp}>
+                Close
+              </button>
+            </div>
+            <dl
+              style={{
+                display: "grid",
+                gridTemplateColumns: "auto 1fr",
+                gap: "0.5rem 1rem",
+                margin: 0,
+              }}
+            >
+              {COUNCIL_SHORTCUTS.map((item) => (
+                <div key={item.keys} style={{ display: "contents" }}>
+                  <dt>
+                    <kbd>{item.keys}</kbd>
+                  </dt>
+                  <dd style={{ margin: 0 }}>{item.description}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
