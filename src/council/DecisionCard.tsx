@@ -76,6 +76,13 @@ export function DecisionCard({ answer, source = "sample", question, members }: P
         >
           Download .md
         </button>
+        <button
+          type="button"
+          className="btn btn-quiet print-decision-btn"
+          onClick={() => window.print()}
+        >
+          Print
+        </button>
         <span className="sr-only" role="status" aria-live="polite" data-testid="copy-status">
           {copied ? "Copied" : ""}
         </span>

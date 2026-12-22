@@ -829,3 +829,33 @@ textarea {
     animation: none !important;
   }
 }
+
+@media print {
+  .skip-link,
+  .app-header .controls,
+  .ask-panel,
+  .ask-bar,
+  .ask-form,
+  .card-actions,
+  .site-footer,
+  .no-print {
+    display: none !important;
+  }
+
+  body,
+  .shell,
+  .app {
+    background: white !important;
+    color: black !important;
+  }
+
+  .decision-card,
+  .member-card,
+  .card-3d {
+    background: white !important;
+    color: black !important;
+    box-shadow: none !important;
+    border: 1px solid currentColor !important;
+    break-inside: avoid;
+  }
+}
