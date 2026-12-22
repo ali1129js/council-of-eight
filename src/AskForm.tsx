@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type KeyboardEvent } from "react";
 import { clearDraftQuestion, loadDraftQuestion, saveDraftQuestion } from "./lib/prefs";
 import { MAX_CONTEXT_LENGTH, MAX_QUESTION_LENGTH, normaliseContext } from "./lib/prompt";
+import { evaluateQuestionLength } from "./lib/questionLength";
 
 export interface AskValues {
   question: string;
@@ -33,6 +34,7 @@ export function AskForm({
   };
   const [context, setContext] = useState("");
   const [status, setStatus] = useState<string | null>(null);
+  const lengthInfo = evaluateQuestionLength(question);
 
   function submitQuestion(): void {
     if (busy) return;
@@ -87,6 +89,14 @@ export function AskForm({
           aria-describedby="council-question-help"
           autoComplete="off"
         />
+        <p
+          id="council-question-counter"
+          className={`field-help question-counter question-counter--${lengthInfo.state}`}
+          data-testid="question-counter"
+          aria-live="polite"
+        >
+          {lengthInfo.hint}
+        </p>
       </div>
       <div className="field">
         <label htmlFor="council-context">Your context (optional)</label>
