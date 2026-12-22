@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import { tally, type Answer } from "../lib/answer";
+import { copyText, formatDecision } from "../lib/copyText";
 import { SOURCE_LABEL, type AnswerSource } from "../lib/engine";
 
 const STANCE_CLASS = {
@@ -16,6 +18,18 @@ interface Props {
 export function DecisionCard({ answer, source = "sample" }: Props) {
   const { decision } = answer;
   const counts = tally(answer.votes);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  async function handleCopy() {
+    if (await copyText(formatDecision(answer))) setCopied(true);
+  }
+
   return (
     <section className="decision-card card-3d" aria-labelledby="decision-heading">
       <p className={`source-badge source-${source}`} data-testid="source-label">
@@ -43,6 +57,18 @@ export function DecisionCard({ answer, source = "sample" }: Props) {
           <dd>{decision.forYou}</dd>
         </div>
       </dl>
+      <div className="card-actions">
+        <button
+          type="button"
+          className="btn btn-quiet copy-answer-btn"
+          onClick={() => void handleCopy()}
+        >
+          {copied ? "Copied" : "Copy answer"}
+        </button>
+        <span className="sr-only" role="status" aria-live="polite" data-testid="copy-status">
+          {copied ? "Copied" : ""}
+        </span>
+      </div>
     </section>
   );
 }
