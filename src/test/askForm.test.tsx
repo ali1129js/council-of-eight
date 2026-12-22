@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 import { AskForm } from "../AskForm";
@@ -57,5 +58,42 @@ describe("Your context box", () => {
     expect(screen.getByLabelText("Your context (optional)")).toHaveValue("");
     const stored = Object.keys(localStorage).map((key) => localStorage.getItem(key) ?? "");
     expect(stored.join(" ")).not.toContain("A private note.");
+  });
+});
+
+describe("AskForm Ctrl/Cmd+Enter shortcut (CN-15)", () => {
+  it("submits with Ctrl+Enter from question and Cmd+Enter from context", () => {
+    const onPrepare = vi.fn();
+    render(<AskForm onPrepare={onPrepare} />);
+    const qBox = screen.getByLabelText("Your question");
+    const cBox = screen.getByLabelText("Your context (optional)");
+
+    fireEvent.change(qBox, { target: { value: "Should I switch roles?" } });
+    fireEvent.keyDown(qBox, { key: "Enter", ctrlKey: true });
+    expect(onPrepare).toHaveBeenCalledTimes(1);
+    expect(onPrepare).toHaveBeenLastCalledWith({ question: "Should I switch roles?" });
+
+    fireEvent.change(cBox, { target: { value: "Three years in ops" } });
+    fireEvent.keyDown(cBox, { key: "Enter", metaKey: true });
+    expect(onPrepare).toHaveBeenCalledTimes(2);
+    expect(onPrepare).toHaveBeenLastCalledWith({
+      question: "Should I switch roles?",
+      context: "Three years in ops",
+    });
+  });
+
+  it("respects busy state and empty-question validation on Ctrl+Enter", () => {
+    const onPrepare = vi.fn();
+    const { rerender } = render(<AskForm onPrepare={onPrepare} />);
+    const qBox = screen.getByLabelText("Your question");
+
+    fireEvent.keyDown(qBox, { key: "Enter", ctrlKey: true });
+    expect(onPrepare).not.toHaveBeenCalled();
+    expect(screen.getByTestId("ask-status").textContent).toBe("Ask a question first.");
+
+    fireEvent.change(qBox, { target: { value: "Wait for busy" } });
+    rerender(<AskForm onPrepare={onPrepare} busy />);
+    fireEvent.keyDown(qBox, { key: "Enter", ctrlKey: true });
+    expect(onPrepare).not.toHaveBeenCalled();
   });
 });

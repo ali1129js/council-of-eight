@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type KeyboardEvent } from "react";
 import { MAX_CONTEXT_LENGTH, MAX_QUESTION_LENGTH, normaliseContext } from "./lib/prompt";
 
 export interface AskValues {
@@ -32,8 +32,7 @@ export function AskForm({
   const [context, setContext] = useState("");
   const [status, setStatus] = useState<string | null>(null);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>): void {
-    event.preventDefault();
+  function submitQuestion(): void {
     if (busy) return;
     const asked = question.trim();
     if (asked.length === 0) {
@@ -47,6 +46,18 @@ export function AskForm({
         ? "Question sent. Your context is for this request only and was not stored."
         : "Question sent. No context was added, and nothing was stored.",
     );
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    submitQuestion();
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>): void {
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      submitQuestion();
+    }
   }
 
   return (
@@ -63,6 +74,7 @@ export function AskForm({
           maxLength={MAX_QUESTION_LENGTH}
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
+          onKeyDown={handleKeyDown}
           aria-describedby="council-question-help"
           autoComplete="off"
         />
@@ -79,6 +91,7 @@ export function AskForm({
           maxLength={MAX_CONTEXT_LENGTH}
           value={context}
           onChange={(event) => setContext(event.target.value)}
+          onKeyDown={handleKeyDown}
           aria-describedby="council-context-help"
           autoComplete="off"
         />
@@ -86,6 +99,7 @@ export function AskForm({
       <button type="submit" className="btn primary" disabled={busy} aria-disabled={busy}>
         Ask the council
       </button>
+      <p className="field-help">Tip: press Ctrl+Enter (or Cmd+Enter) to submit.</p>
       {status ? (
         <p className="form-status" role="status" data-testid="ask-status">
           {status}
