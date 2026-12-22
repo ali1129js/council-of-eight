@@ -3,6 +3,7 @@ import { tally, type Answer } from "../lib/answer";
 import { copyText, formatDecision } from "../lib/copyText";
 import type { Council } from "../lib/council";
 import { SOURCE_LABEL, type AnswerSource } from "../lib/engine";
+import { downloadSessionCsv } from "../lib/sessionCsv";
 import { downloadSessionMarkdown } from "../lib/sessionMarkdown";
 
 const STANCE_CLASS = {
@@ -75,6 +76,13 @@ export function DecisionCard({ answer, source = "sample", question, members }: P
           onClick={() => downloadSessionMarkdown({ question, answer, members })}
         >
           Download .md
+        </button>
+        <button
+          type="button"
+          className="btn btn-quiet download-csv-btn"
+          onClick={() => downloadSessionCsv({ answer, members })}
+        >
+          Download CSV
         </button>
         <button
           type="button"
