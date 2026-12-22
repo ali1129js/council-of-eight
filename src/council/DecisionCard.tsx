@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { tally, type Answer } from "../lib/answer";
 import { copyText, formatDecision } from "../lib/copyText";
+import type { Council } from "../lib/council";
 import { SOURCE_LABEL, type AnswerSource } from "../lib/engine";
+import { downloadSessionMarkdown } from "../lib/sessionMarkdown";
 
 const STANCE_CLASS = {
   For: "vote-for",
@@ -12,10 +14,12 @@ const STANCE_CLASS = {
 interface Props {
   answer: Answer;
   source?: AnswerSource;
+  question?: string | undefined;
+  members?: Council["members"] | undefined;
 }
 
 /** The final call, shown in the centre of the table. */
-export function DecisionCard({ answer, source = "sample" }: Props) {
+export function DecisionCard({ answer, source = "sample", question, members }: Props) {
   const { decision } = answer;
   const counts = tally(answer.votes);
   const [copied, setCopied] = useState(false);
@@ -64,6 +68,13 @@ export function DecisionCard({ answer, source = "sample" }: Props) {
           onClick={() => void handleCopy()}
         >
           {copied ? "Copied" : "Copy answer"}
+        </button>
+        <button
+          type="button"
+          className="btn btn-quiet download-md-btn"
+          onClick={() => downloadSessionMarkdown({ question, answer, members })}
+        >
+          Download .md
         </button>
         <span className="sr-only" role="status" aria-live="polite" data-testid="copy-status">
           {copied ? "Copied" : ""}

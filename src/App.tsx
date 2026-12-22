@@ -165,6 +165,7 @@ export function App({ loadMembers = loadCouncil, engine = councilEngine }: Props
             <Results
               state={result}
               council={councilState.council}
+              question={question}
               onRetry={retry}
               headingRef={resultsHeading}
             />

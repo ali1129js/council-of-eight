@@ -11,6 +11,7 @@ import { Thinking, THINKING_EXIT_MS } from "./Thinking";
 interface Props {
   state: ResultState;
   council: Council;
+  question?: string | undefined;
   onRetry: () => void;
   /** The heading gets focus after an answer arrives, so keyboard users land on the table. */
   headingRef?: Ref<HTMLHeadingElement>;
@@ -35,7 +36,7 @@ function useThinkingExit(thinking: boolean): boolean {
   return leaving;
 }
 
-export function Results({ state, council, onRetry, headingRef }: Props) {
+export function Results({ state, council, question, onRetry, headingRef }: Props) {
   const byId = new Map(council.members.map((m) => [m.id, m]));
   const thinking = state.kind === "loading";
   const leaving = useThinkingExit(thinking);
@@ -93,7 +94,12 @@ export function Results({ state, council, onRetry, headingRef }: Props) {
                 return <MemberCard key={id} member={member} vote={vote} seat={seat} />;
               })}
             </ol>
-            <DecisionCard answer={state.answer} source={state.source} />
+            <DecisionCard
+              answer={state.answer}
+              source={state.source}
+              question={question}
+              members={council.members}
+            />
           </div>
           <PhotoCredits />
         </>
