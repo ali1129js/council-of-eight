@@ -1,4 +1,5 @@
-import type { CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
+import { copyText, formatMemberVote } from "../lib/copyText";
 import type { Vote } from "../lib/answer";
 import { formatLifeYears, type Member } from "../lib/council";
 import { FEATURES } from "../lib/features";
@@ -28,6 +29,18 @@ export function MemberCard({
 }: Props) {
   const headingId = `member-${member.id}`;
   const style = { "--seat": seat } as CSSProperties;
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+
+  useEffect(() => {
+    if (copyState === "idle") return;
+    const timer = setTimeout(() => setCopyState("idle"), 2000);
+    return () => clearTimeout(timer);
+  }, [copyState]);
+
+  async function handleCopyVote() {
+    const ok = await copyText(formatMemberVote(member, vote));
+    setCopyState(ok ? "copied" : "failed");
+  }
   return (
     <li
       className={`member-card seat seat-${seat} card-3d`}
@@ -48,6 +61,23 @@ export function MemberCard({
         {vote.stance}
       </p>
       <p className="reason">{vote.reason}</p>
+      <div className="member-actions no-print">
+        <button
+          type="button"
+          className="btn btn-quiet copy-vote-btn"
+          aria-label={`Copy ${member.name}'s vote`}
+          onClick={() => void handleCopyVote()}
+        >
+          {copyState === "copied" ? "Copied" : "Copy vote"}
+        </button>
+        <span className="sr-only" role="status" aria-live="polite" data-testid="copy-vote-status">
+          {copyState === "copied"
+            ? `Copied ${member.name}'s vote`
+            : copyState === "failed"
+              ? `Could not copy ${member.name}'s vote. Please copy the text by hand.`
+              : ""}
+        </span>
+      </div>
       {showQuestionBack ? (
         <p className="question-back" data-testid="question-back">
           <span className="label">Asks you:</span> {vote.questionBack}

@@ -121,6 +121,9 @@ describe("round table", () => {
     expect(list.compareDocumentPosition(decision) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await user.tab();
     expect(seats[0]).toHaveFocus();
+    // CN-28: each seat now holds its own Copy vote button, so Tab visits it before the next seat.
+    await user.tab();
+    expect(within(seats[0]!).getByRole("button", { name: /^Copy .*'s vote$/ })).toHaveFocus();
     await user.tab();
     expect(seats[1]).toHaveFocus();
   });

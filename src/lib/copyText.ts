@@ -1,4 +1,5 @@
-import { tally, type Answer } from "./answer";
+import { tally, type Answer, type Vote } from "./answer";
+import type { Member } from "./council";
 
 /** Copy plain text with the async Clipboard API. Resolves false when unavailable or denied. */
 export async function copyText(text: string): Promise<boolean> {
@@ -21,4 +22,12 @@ export function formatDecision(answer: Answer): string {
     `Key dissent: ${decision.keyDissent}`,
     `For you: ${decision.forYou}`,
   ].join("\n");
+}
+
+/** CN-28: one member's vote and reason as plain text: "{name}: {stance}", then the reason. */
+export function formatMemberVote(
+  member: Pick<Member, "name">,
+  vote: Pick<Vote, "stance" | "reason">,
+): string {
+  return `${member.name}: ${vote.stance}\n${vote.reason}`;
 }
