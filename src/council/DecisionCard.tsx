@@ -4,7 +4,7 @@ import { copyText, formatDecision } from "../lib/copyText";
 import type { Council } from "../lib/council";
 import { SOURCE_LABEL, type AnswerSource } from "../lib/engine";
 import { downloadSessionCsv } from "../lib/sessionCsv";
-import { downloadSessionMarkdown } from "../lib/sessionMarkdown";
+import { downloadSessionMarkdown, formatSessionMarkdown } from "../lib/sessionMarkdown";
 
 const STANCE_CLASS = {
   For: "vote-for",
@@ -24,6 +24,8 @@ export function DecisionCard({ answer, source = "sample", question, members }: P
   const { decision } = answer;
   const counts = tally(answer.votes);
   const [copied, setCopied] = useState(false);
+  const [mdCopied, setMdCopied] = useState(false);
+  const [mdCopyFailed, setMdCopyFailed] = useState(false);
 
   useEffect(() => {
     if (!copied) return;
@@ -33,6 +35,21 @@ export function DecisionCard({ answer, source = "sample", question, members }: P
 
   async function handleCopy() {
     if (await copyText(formatDecision(answer))) setCopied(true);
+  }
+
+  useEffect(() => {
+    if (!mdCopied && !mdCopyFailed) return;
+    const timer = setTimeout(() => {
+      setMdCopied(false);
+      setMdCopyFailed(false);
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, [mdCopied, mdCopyFailed]);
+
+  async function handleCopyMarkdown() {
+    const ok = await copyText(formatSessionMarkdown({ question, answer, members }));
+    setMdCopied(ok);
+    setMdCopyFailed(!ok);
   }
 
   return (
@@ -86,13 +103,26 @@ export function DecisionCard({ answer, source = "sample", question, members }: P
         </button>
         <button
           type="button"
+          className="btn btn-quiet copy-session-md-btn"
+          onClick={() => void handleCopyMarkdown()}
+        >
+          {mdCopied ? "Copied" : "Copy session as Markdown"}
+        </button>
+        <button
+          type="button"
           className="btn btn-quiet print-decision-btn"
           onClick={() => window.print()}
         >
           Print
         </button>
         <span className="sr-only" role="status" aria-live="polite" data-testid="copy-status">
-          {copied ? "Copied" : ""}
+          {copied
+            ? "Copied"
+            : mdCopied
+              ? "Session copied as Markdown"
+              : mdCopyFailed
+                ? "Could not copy the session. Use Download .md instead."
+                : ""}
         </span>
       </div>
     </section>
