@@ -41,6 +41,16 @@ export function Results({ state, council, question, onRetry, headingRef }: Props
   const thinking = state.kind === "loading";
   const leaving = useThinkingExit(thinking);
   const ring = MEMBER_IDS.flatMap((id) => byId.get(id) ?? []);
+  // CN-26: remember the question as it was when the council started answering, so editing the
+  // ask box afterwards does not relabel the results on screen or in print.
+  const current = question?.trim() ?? "";
+  const [asked, setAsked] = useState(current);
+  const [wasThinking, setWasThinking] = useState(thinking);
+  if (wasThinking !== thinking) {
+    setWasThinking(thinking);
+    if (thinking && current) setAsked(current);
+  }
+  const askedQuestion = asked || current;
   return (
     <section
       className="results"
@@ -72,6 +82,13 @@ export function Results({ state, council, question, onRetry, headingRef }: Props
             Try again
           </button>
         </div>
+      ) : null}
+
+      {state.kind === "done" && askedQuestion ? (
+        <p className="asked-question" data-testid="asked-question">
+          <span className="asked-question-label">Your question: </span>
+          <q>{askedQuestion}</q>
+        </p>
       ) : null}
 
       {state.kind === "done" ? (
