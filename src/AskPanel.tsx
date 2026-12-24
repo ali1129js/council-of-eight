@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { AskForm, type AskValues } from "./AskForm";
 import { EXAMPLE_QUESTIONS, HOW_IT_WORKS } from "./lib/examples";
 
@@ -14,6 +15,8 @@ interface Props {
   recent?: readonly string[];
   /** Removes the recent questions list. */
   onClearRecent?: () => void;
+  /** CN-27: removes only this question from the recent questions list. */
+  onRemoveRecent?: (question: string) => void;
 }
 
 export function AskPanel({
@@ -25,7 +28,32 @@ export function AskPanel({
   onCollapse,
   recent = [],
   onClearRecent,
+  onRemoveRecent,
 }: Props) {
+  const recentHeading = useRef<HTMLHeadingElement>(null);
+  const recentList = useRef<HTMLUListElement>(null);
+  const pendingFocus = useRef<{ next: HTMLButtonElement | null; remaining: number } | null>(null);
+
+  // CN-27: after the removed entry is gone, focus the next entry, or the Recent heading.
+  useEffect(() => {
+    const pending = pendingFocus.current;
+    if (!pending) return;
+    pendingFocus.current = null;
+    if (pending.next && pending.next.isConnected) pending.next.focus();
+    else if (pending.remaining > 0) recentHeading.current?.focus();
+    // The last entry was removed, so the Recent section is gone: keep focus in the ask panel.
+    else document.getElementById("council-question")?.focus();
+  });
+
+  function handleRemoveRecent(item: string, index: number) {
+    if (!onRemoveRecent) return;
+    // Remember the next entry (a DOM node, so it stays valid after the removal) before removing.
+    const items = Array.from(
+      recentList.current?.querySelectorAll<HTMLButtonElement>("button.recent-item") ?? [],
+    );
+    pendingFocus.current = { next: items[index + 1] ?? null, remaining: recent.length - 1 };
+    onRemoveRecent(item);
+  }
   return (
     <section className="panel card-3d" id="ask-panel" aria-labelledby="ask-heading">
       <div className="panel-head">
@@ -82,16 +110,18 @@ export function AskPanel({
       {recent.length > 0 ? (
         <div className="recent-questions" role="group" aria-labelledby="recent-heading">
           <div className="recent-head">
-            <h3 id="recent-heading">Recent questions</h3>
+            <h3 id="recent-heading" ref={recentHeading} tabIndex={-1}>
+              Recent questions
+            </h3>
             {onClearRecent ? (
               <button type="button" className="btn btn-quiet" onClick={onClearRecent}>
                 Clear
               </button>
             ) : null}
           </div>
-          <ul className="recent-list">
-            {recent.map((item) => (
-              <li key={item}>
+          <ul className="recent-list" ref={recentList}>
+            {recent.map((item, index) => (
+              <li key={item} className={onRemoveRecent ? "recent-row" : undefined}>
                 <button
                   type="button"
                   className="recent-item"
@@ -103,6 +133,16 @@ export function AskPanel({
                 >
                   {item}
                 </button>
+                {onRemoveRecent ? (
+                  <button
+                    type="button"
+                    className="recent-remove"
+                    aria-label={`Remove “${item}” from recent questions`}
+                    onClick={() => handleRemoveRecent(item, index)}
+                  >
+                    <span aria-hidden="true">×</span>
+                  </button>
+                ) : null}
               </li>
             ))}
           </ul>

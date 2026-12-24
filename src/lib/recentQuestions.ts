@@ -59,3 +59,14 @@ export function clearRecentQuestions(): void {
     // Storage can be blocked; ignore.
   }
 }
+
+/**
+ * CN-27: removes only the given question from the list and saves the new list
+ * under the same versioned key. Other entries keep their order.
+ */
+export function removeRecentQuestion(question: string, current: readonly string[]): string[] {
+  const target = question.trim();
+  const next = clean(current.filter((q) => q !== target));
+  save(next);
+  return next;
+}

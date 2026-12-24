@@ -13,6 +13,7 @@ import {
   addRecentQuestion,
   clearRecentQuestions,
   loadRecentQuestions,
+  removeRecentQuestion,
 } from "./lib/recentQuestions";
 import { Footer } from "./Footer";
 import { Results, type ResultState } from "./council/Results";
@@ -154,6 +155,9 @@ export function App({ loadMembers = loadCouncil, engine = councilEngine }: Props
       onClearRecent={() => {
         clearRecentQuestions();
         setRecent([]);
+      }}
+      onRemoveRecent={(item) => {
+        setRecent((current) => removeRecentQuestion(item, current));
       }}
     />
   );
