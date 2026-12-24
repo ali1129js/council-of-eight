@@ -859,3 +859,41 @@ textarea {
     break-inside: avoid;
   }
 }
+
+/* CN-25: recent questions list in the ask panel */
+.recent-questions {
+  display: grid;
+  gap: var(--space-2);
+  margin-block: var(--space-3);
+}
+.recent-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.recent-head h3 {
+  margin: 0;
+}
+.recent-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.recent-item {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-md, 0.5rem);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.recent-item:disabled {
+  cursor: default;
+  opacity: 0.6;
+}

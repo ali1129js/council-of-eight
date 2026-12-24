@@ -10,9 +10,22 @@ interface Props {
   intro: boolean;
   /** Shown under the table after an answer, with a button to fold it away again. */
   onCollapse?: () => void;
+  /** Last asked questions, newest first, kept only in this browser. */
+  recent?: readonly string[];
+  /** Removes the recent questions list. */
+  onClearRecent?: () => void;
 }
 
-export function AskPanel({ busy, question, onQuestionChange, onAsk, intro, onCollapse }: Props) {
+export function AskPanel({
+  busy,
+  question,
+  onQuestionChange,
+  onAsk,
+  intro,
+  onCollapse,
+  recent = [],
+  onClearRecent,
+}: Props) {
   return (
     <section className="panel card-3d" id="ask-panel" aria-labelledby="ask-heading">
       <div className="panel-head">
@@ -66,6 +79,36 @@ export function AskPanel({ busy, question, onQuestionChange, onAsk, intro, onCol
           ))}
         </ul>
       </div>
+      {recent.length > 0 ? (
+        <div className="recent-questions" role="group" aria-labelledby="recent-heading">
+          <div className="recent-head">
+            <h3 id="recent-heading">Recent questions</h3>
+            {onClearRecent ? (
+              <button type="button" className="btn btn-quiet" onClick={onClearRecent}>
+                Clear
+              </button>
+            ) : null}
+          </div>
+          <ul className="recent-list">
+            {recent.map((item) => (
+              <li key={item}>
+                <button
+                  type="button"
+                  className="recent-item"
+                  disabled={busy}
+                  onClick={() => {
+                    onQuestionChange(item);
+                    document.getElementById("council-question")?.focus();
+                  }}
+                >
+                  {item}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="field-help">Saved only in this browser. Click one to put it in the box.</p>
+        </div>
+      ) : null}
       <AskForm
         busy={busy}
         question={question}

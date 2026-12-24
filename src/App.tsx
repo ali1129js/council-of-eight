@@ -9,6 +9,11 @@ import { MotionToggle } from "./theme/MotionToggle";
 import { SchemeSwitch } from "./theme/SchemeSwitch";
 import { ThemePicker } from "./theme/ThemePicker";
 import { AskPanel } from "./AskPanel";
+import {
+  addRecentQuestion,
+  clearRecentQuestions,
+  loadRecentQuestions,
+} from "./lib/recentQuestions";
 import { Footer } from "./Footer";
 import { Results, type ResultState } from "./council/Results";
 
@@ -29,6 +34,7 @@ export function App({ loadMembers = loadCouncil, engine = councilEngine }: Props
   const [councilState, setCouncilState] = useState<CouncilState>({ kind: "loading" });
   const [result, setResult] = useState<ResultState>({ kind: "empty" });
   const [question, setQuestion] = useState("");
+  const [recent, setRecent] = useState<string[]>(() => loadRecentQuestions());
   /** After the first answer, the ask panel moves under the table and folds into a bar. */
   const [answered, setAnswered] = useState(false);
   const [askOpen, setAskOpen] = useState(true);
@@ -105,6 +111,7 @@ export function App({ loadMembers = loadCouncil, engine = councilEngine }: Props
 
   const ask = useCallback(
     (request: AskRequest) => {
+      setRecent((current) => addRecentQuestion(request.question, current));
       lastRequest.current = request;
       const id = ++requestId.current;
       setResult({ kind: "loading" });
@@ -143,6 +150,11 @@ export function App({ loadMembers = loadCouncil, engine = councilEngine }: Props
       onAsk={ask}
       intro={!answered}
       {...(answered ? { onCollapse: () => setAskOpen(false) } : {})}
+      recent={recent}
+      onClearRecent={() => {
+        clearRecentQuestions();
+        setRecent([]);
+      }}
     />
   );
 
