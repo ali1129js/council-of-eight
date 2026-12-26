@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { clearDraftQuestion, loadDraftQuestion, saveDraftQuestion } from "./lib/prefs";
 import { MAX_CONTEXT_LENGTH, MAX_QUESTION_LENGTH, normaliseContext } from "./lib/prompt";
 import { evaluateQuestionLength } from "./lib/questionLength";
@@ -35,6 +35,16 @@ export function AskForm({
   const [context, setContext] = useState("");
   const [status, setStatus] = useState<string | null>(null);
   const lengthInfo = evaluateQuestionLength(question);
+  const contextLengthInfo = evaluateQuestionLength(context, MAX_CONTEXT_LENGTH);
+  // CN-29: announce the context counter politely only when it crosses into or out of the
+  // near-limit or over-limit state, never on every keystroke.
+  const [contextAnnouncement, setContextAnnouncement] = useState("");
+  const contextState = useRef(contextLengthInfo.state);
+  useEffect(() => {
+    if (contextState.current === contextLengthInfo.state) return;
+    contextState.current = contextLengthInfo.state;
+    setContextAnnouncement(`Context: ${contextLengthInfo.hint}`);
+  }, [contextLengthInfo.state, contextLengthInfo.hint]);
 
   function submitQuestion(): void {
     if (busy) return;
@@ -111,9 +121,19 @@ export function AskForm({
           value={context}
           onChange={(event) => setContext(event.target.value)}
           onKeyDown={handleKeyDown}
-          aria-describedby="council-context-help"
+          aria-describedby="council-context-help council-context-counter"
           autoComplete="off"
         />
+        <p
+          id="council-context-counter"
+          className={`field-help question-counter question-counter--${contextLengthInfo.state}`}
+          data-testid="context-counter"
+        >
+          {contextLengthInfo.hint}
+        </p>
+        <p className="sr-only" aria-live="polite" data-testid="context-counter-live">
+          {contextAnnouncement}
+        </p>
       </div>
       <div className="ask-actions">
         <button type="submit" className="btn primary" disabled={busy} aria-disabled={busy}>
