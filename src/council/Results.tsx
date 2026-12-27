@@ -114,7 +114,7 @@ export function Results({ state, council, question, onRetry, headingRef }: Props
             <DecisionCard
               answer={state.answer}
               source={state.source}
-              question={question}
+              question={askedQuestion}
               members={council.members}
             />
           </div>
