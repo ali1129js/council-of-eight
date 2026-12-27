@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { COUNCIL_SHORTCUTS, resolveHelpShortcut } from "./lib/shortcuts";
-import { loadMotion, loadScheme, loadTheme, saveMotion, saveScheme, saveTheme } from "./lib/prefs";
+import {
+  loadDraftQuestion,
+  loadMotion,
+  loadScheme,
+  loadTheme,
+  saveMotion,
+  saveScheme,
+  saveTheme,
+} from "./lib/prefs";
 import type { Motion, Scheme, Theme } from "./lib/prefs";
 import { loadCouncil, type Council } from "./lib/council";
 import { councilEngine, errorMessage, type AskEngine, type AskRequest } from "./lib/engine";
@@ -34,7 +42,7 @@ export function App({ loadMembers = loadCouncil, engine = councilEngine }: Props
   const [motion, setMotion] = useState<Motion>(() => loadMotion());
   const [councilState, setCouncilState] = useState<CouncilState>({ kind: "loading" });
   const [result, setResult] = useState<ResultState>({ kind: "empty" });
-  const [question, setQuestion] = useState("");
+  const [question, setQuestion] = useState(() => loadDraftQuestion());
   const [recent, setRecent] = useState<string[]>(() => loadRecentQuestions());
   /** After the first answer, the ask panel moves under the table and folds into a bar. */
   const [answered, setAnswered] = useState(false);

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { AskForm, type AskValues } from "./AskForm";
+import { clearDraftQuestion, saveDraftQuestion } from "./lib/prefs";
 import { EXAMPLE_QUESTIONS, HOW_IT_WORKS } from "./lib/examples";
 
 interface Props {
@@ -98,6 +99,7 @@ export function AskPanel({
                 disabled={busy}
                 onClick={() => {
                   onQuestionChange(example);
+                  clearDraftQuestion();
                   onAsk({ question: example });
                 }}
               >
@@ -128,6 +130,7 @@ export function AskPanel({
                   disabled={busy}
                   onClick={() => {
                     onQuestionChange(item);
+                    saveDraftQuestion(item);
                     document.getElementById("council-question")?.focus();
                   }}
                 >
