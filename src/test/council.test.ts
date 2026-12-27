@@ -34,10 +34,15 @@ describe("council data file", () => {
     expect(formatLifeYears(b.lifeYears)).toBe("1930-2026");
   });
 
-  it("never guesses years: unverified birth years stay null", () => {
+  it("has Housel as born in 1983, inferred from dated ages", () => {
     const h = parseCouncil(raw).members.find((m) => m.id === "housel")!;
-    expect(h.lifeYears.born).toBeNull();
-    expect(formatLifeYears(h.lifeYears)).toBe("life years not verified");
+    expect(h.lifeYears).toEqual({ born: 1983, died: null });
+    expect(formatLifeYears(h.lifeYears)).toBe("b. 1983");
+    expect(raw.note).toContain("Housel's birth year, 1983, is inferred from dated ages");
+  });
+
+  it("never guesses years: unverified birth years stay null", () => {
+    expect(formatLifeYears({ born: null, died: null })).toBe("life years not verified");
   });
 
   it("formats living and deceased members", () => {

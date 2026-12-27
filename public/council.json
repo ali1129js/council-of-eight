@@ -1,7 +1,7 @@
 {
   "version": 1,
   "updated": "2026-12-04",
-  "note": "Votes are interpretations of published principles, not quotes or endorsements. lifeYears.born is null where no reliable source was checked yet (Housel: secondary sources disagree).",
+  "note": "Votes are interpretations of published principles, not quotes or endorsements. lifeYears.born is null where no reliable source was checked yet. Housel's birth year, 1983, is inferred from dated ages: the Everything Money podcast (December 2023), Markel's SEC proxy statement (March 2022) and the Tim Ferriss interview (November 2023).",
   "members": [
     {
       "id": "buffett",
@@ -132,7 +132,7 @@
       "name": "Morgan Housel",
       "initials": "MH",
       "lifeYears": {
-        "born": null,
+        "born": 1983,
         "died": null
       },
       "tagline": "Behavioural-finance writer; behaviour over knowledge",
