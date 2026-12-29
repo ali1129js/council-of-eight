@@ -1,4 +1,4 @@
-import { useEffect, useState, type Ref } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
 import { MEMBER_IDS } from "../lib/answer";
 import { announce, type ResultState } from "./announce";
 export type { ResultState } from "./announce";
@@ -13,6 +13,9 @@ interface Props {
   council: Council;
   question?: string | undefined;
   onRetry: () => void;
+  onCancel?: () => void;
+  /** Set when a pending question was cancelled, to bring back the earlier question label. */
+  restored?: { question: string };
   /** The heading gets focus after an answer arrives, so keyboard users land on the table. */
   headingRef?: Ref<HTMLHeadingElement>;
 }
@@ -36,7 +39,15 @@ function useThinkingExit(thinking: boolean): boolean {
   return leaving;
 }
 
-export function Results({ state, council, question, onRetry, headingRef }: Props) {
+export function Results({
+  state,
+  council,
+  question,
+  onRetry,
+  headingRef,
+  onCancel,
+  restored,
+}: Props) {
   const byId = new Map(council.members.map((m) => [m.id, m]));
   const thinking = state.kind === "loading";
   const leaving = useThinkingExit(thinking);
@@ -50,7 +61,17 @@ export function Results({ state, council, question, onRetry, headingRef }: Props
     setWasThinking(thinking);
     if (thinking && current) setAsked(current);
   }
+  const [seenRestore, setSeenRestore] = useState(restored);
+  if (restored !== seenRestore) {
+    setSeenRestore(restored);
+    if (restored) setAsked(restored.question);
+  }
   const askedQuestion = asked || current;
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const canCancel = thinking && onCancel !== undefined;
+  useEffect(() => {
+    if (canCancel) cancelRef.current?.focus();
+  }, [canCancel]);
   return (
     <section
       className="results"
@@ -62,7 +83,7 @@ export function Results({ state, council, question, onRetry, headingRef }: Props
         The council
       </h2>
       <p className="sr-only" role="status" aria-live="polite" data-testid="live-region">
-        {announce(state)}
+        {restored ? "" : announce(state)}
       </p>
 
       {state.kind === "empty" ? (
@@ -73,6 +94,13 @@ export function Results({ state, council, question, onRetry, headingRef }: Props
       ) : null}
 
       {thinking || leaving ? <Thinking members={ring} leaving={leaving && !thinking} /> : null}
+      {canCancel ? (
+        <div className="thinking-cancel">
+          <button ref={cancelRef} type="button" className="btn primary" onClick={onCancel}>
+            Cancel
+          </button>
+        </div>
+      ) : null}
       {thinking ? <div className="thinking-hold" aria-hidden="true" /> : null}
 
       {state.kind === "error" ? (

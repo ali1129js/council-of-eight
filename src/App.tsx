@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { COUNCIL_SHORTCUTS, resolveHelpShortcut } from "./lib/shortcuts";
 import {
   loadDraftQuestion,
+  saveDraftQuestion,
   loadMotion,
   loadScheme,
   loadTheme,
@@ -90,6 +91,19 @@ export function App({ loadMembers = loadCouncil, engine = councilEngine }: Props
   }, [helpOpen, openHelp, closeHelp]);
   const lastRequest = useRef<AskRequest | null>(null);
   const requestId = useRef(0);
+  /** CN-32: the pending request and what was on screen before it started. */
+  const pending = useRef<{
+    controller: AbortController;
+    request: AskRequest;
+    previous: ResultState;
+    previousRequest: AskRequest | null;
+  } | null>(null);
+  const settled = useRef<{ result: ResultState; question: string }>({
+    result: { kind: "empty" },
+    question: "",
+  });
+  const [restored, setRestored] = useState<{ question: string } | undefined>(undefined);
+  const [cancelled, setCancelled] = useState(false);
   const locked = prefersReducedMotion();
 
   useEffect(() => applyTheme(theme), [theme]);
@@ -121,27 +135,60 @@ export function App({ loadMembers = loadCouncil, engine = councilEngine }: Props
   const ask = useCallback(
     (request: AskRequest) => {
       setRecent((current) => addRecentQuestion(request.question, current));
+      const previousRequest = lastRequest.current;
       lastRequest.current = request;
       const id = ++requestId.current;
+      const controller = new AbortController();
+      pending.current = {
+        controller,
+        request,
+        previous: pending.current ? pending.current.previous : settled.current.result,
+        previousRequest: pending.current ? pending.current.previousRequest : previousRequest,
+      };
+      setCancelled(false);
+      setRestored(undefined);
       setResult({ kind: "loading" });
-      engine(request).then(
+      engine(request, controller.signal).then(
         (reply) => {
           if (id !== requestId.current) return;
-          setResult(
-            reply.notice
-              ? { kind: "done", answer: reply.answer, source: reply.source, notice: reply.notice }
-              : { kind: "done", answer: reply.answer, source: reply.source },
-          );
+          pending.current = null;
+          const done: ResultState = reply.notice
+            ? { kind: "done", answer: reply.answer, source: reply.source, notice: reply.notice }
+            : { kind: "done", answer: reply.answer, source: reply.source };
+          settled.current = { result: done, question: request.question.trim() };
+          setResult(done);
           setAnswered(true);
           setAskOpen(false);
           focusTarget.current = "results";
         },
-        (error: unknown) =>
-          id === requestId.current && setResult({ kind: "error", message: errorMessage(error) }),
+        (error: unknown) => {
+          if (id !== requestId.current) return;
+          pending.current = null;
+          const failed: ResultState = { kind: "error", message: errorMessage(error) };
+          settled.current = { ...settled.current, result: failed };
+          setResult(failed);
+        },
       );
     },
     [engine],
   );
+
+  const cancel = useCallback(() => {
+    const current = pending.current;
+    if (!current) return;
+    pending.current = null;
+    // Invalidate this request before aborting, so even a synchronous reply is ignored.
+    requestId.current += 1;
+    current.controller.abort();
+    lastRequest.current = current.previousRequest;
+    setResult(current.previous);
+    setRestored({ question: settled.current.question });
+    setQuestion(current.request.question);
+    saveDraftQuestion(current.request.question);
+    setAskOpen(true);
+    setCancelled(true);
+    focusTarget.current = "question";
+  }, []);
 
   // Move focus after the layout changed: to the table after an answer, to the box on expand.
   useEffect(() => {
@@ -242,6 +289,8 @@ export function App({ loadMembers = loadCouncil, engine = councilEngine }: Props
               council={councilState.council}
               question={question}
               onRetry={retry}
+              onCancel={cancel}
+              {...(restored ? { restored } : {})}
               headingRef={resultsHeading}
             />
           ) : null}
@@ -266,6 +315,9 @@ export function App({ loadMembers = loadCouncil, engine = councilEngine }: Props
           ) : null}
         </main>
       </div>
+      <p className="sr-only" role="status" aria-live="polite" data-testid="cancel-status">
+        {cancelled ? "Question cancelled." : ""}
+      </p>
       <Footer />
       {helpOpen ? (
         <div

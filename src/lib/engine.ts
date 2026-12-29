@@ -23,7 +23,7 @@ export interface CouncilReply {
 }
 
 /** Anything that turns a question into a validated council answer. */
-export type AskEngine = (request: AskRequest) => Promise<CouncilReply>;
+export type AskEngine = (request: AskRequest, signal?: AbortSignal) => Promise<CouncilReply>;
 
 /**
  * The deterministic offline mock. It runs on this device, needs no key and ignores the
@@ -52,16 +52,30 @@ export function createCouncilEngine(
   fetchImpl: typeof fetch = (...args) => fetch(...args),
   url = "/api/council",
 ): AskEngine {
-  return async (request) => {
+  return async (request, signal) => {
     let notice = NOTICE_AI_FAILED;
+    const timeout = AbortSignal.timeout(CLIENT_TIMEOUT_MS);
+    // CN-32: both the existing timeout and the user's Cancel abort the request.
+    const combined = signal ? new AbortController() : null;
+    const onTimeout = () => combined?.abort(timeout.reason);
+    const onCancel = () => combined?.abort();
+    const checkCancelled = () => {
+      if (signal?.aborted) throw new DOMException("Question cancelled.", "AbortError");
+    };
     try {
+      checkCancelled();
+      if (combined && signal) {
+        timeout.addEventListener("abort", onTimeout, { once: true });
+        signal.addEventListener("abort", onCancel, { once: true });
+      }
       const res = await fetchImpl(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(request),
-        signal: AbortSignal.timeout(CLIENT_TIMEOUT_MS),
+        signal: combined ? combined.signal : timeout,
       });
       const body: unknown = await res.json().catch(() => null);
+      checkCancelled();
       if (res.ok && body && typeof body === "object" && "answer" in body) {
         return { answer: parseAnswer(body.answer), source: "ai" };
       }
@@ -70,8 +84,15 @@ export function createCouncilEngine(
       }
     } catch {
       // Network error or an answer that failed validation: use the sample engine below.
+    } finally {
+      if (combined && signal) {
+        timeout.removeEventListener("abort", onTimeout);
+        signal.removeEventListener("abort", onCancel);
+      }
     }
+    checkCancelled();
     const sample = await offlineEngine(request);
+    checkCancelled();
     return { ...sample, notice };
   };
 }
