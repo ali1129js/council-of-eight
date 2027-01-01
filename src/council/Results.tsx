@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type Ref } from "react";
+import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
+import type { DecisionContent } from "../lib/savedDecisions";
 import { MEMBER_IDS } from "../lib/answer";
 import { announce, type ResultState } from "./announce";
 export type { ResultState } from "./announce";
@@ -18,6 +19,7 @@ interface Props {
   restored?: { question: string };
   /** The heading gets focus after an answer arrives, so keyboard users land on the table. */
   headingRef?: Ref<HTMLHeadingElement>;
+  renderSave?: (content: DecisionContent) => ReactNode;
 }
 
 /**
@@ -47,6 +49,7 @@ export function Results({
   headingRef,
   onCancel,
   restored,
+  renderSave,
 }: Props) {
   const byId = new Map(council.members.map((m) => [m.id, m]));
   const thinking = state.kind === "loading";
@@ -146,6 +149,9 @@ export function Results({
               members={council.members}
             />
           </div>
+          {renderSave && askedQuestion
+            ? renderSave({ question: askedQuestion, answer: state.answer, source: state.source })
+            : null}
           <PhotoCredits />
         </>
       ) : null}

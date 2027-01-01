@@ -961,3 +961,61 @@ textarea {
     display: none !important;
   }
 }
+/* CN-33: save and reopen complete decisions */
+.save-decision,
+.saved-detail-header,
+.saved-decisions-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2, 0.5rem);
+}
+.save-decision {
+  margin: 1rem 0;
+}
+.saved-decisions {
+  margin-top: 2rem;
+  padding: 1.25rem;
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-md, 0.5rem);
+  background: var(--surface);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.saved-decisions-list {
+  padding: 0;
+  list-style: none;
+}
+.saved-decisions-list > li,
+.saved-detail-header {
+  justify-content: space-between;
+}
+.saved-decisions-list > li {
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--border-strong);
+}
+.saved-decision-info {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+.saved-decision-open {
+  text-align: left;
+  white-space: normal;
+  max-width: 100%;
+}
+.saved-decision-detail {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 2px solid var(--border-strong);
+}
+.saved-votes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
+  padding-left: 1.5rem;
+}
+@media print {
+  .saved-decisions {
+    display: none !important;
+  }
+}

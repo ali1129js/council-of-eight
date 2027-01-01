@@ -19,6 +19,10 @@ is built on principles, so all eight stay.
 
 ## What's new: the round table
 
+- **Saved decisions.** Save up to 20 completed answers in this browser, reopen them without asking
+  the council again, download them as Markdown, or delete them. Optional context is not saved
+  separately. When the list is full, delete a saved decision to make room.
+
 - **Examples and How it works.** Five beginner questions you can click (it fills the box and asks
   at once) and a three-step strip: ask, the council votes, the final call.
 - **The question box gets out of the way.** After an answer it folds into an "Ask another question"

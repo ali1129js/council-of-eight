@@ -26,6 +26,7 @@ import {
 } from "./lib/recentQuestions";
 import { Footer } from "./Footer";
 import { Results, type ResultState } from "./council/Results";
+import { SaveDecisionButton, SavedDecisions, useSavedDecisions } from "./council/SavedDecisions";
 
 type CouncilState =
   { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; council: Council };
@@ -45,6 +46,7 @@ export function App({ loadMembers = loadCouncil, engine = councilEngine }: Props
   const [result, setResult] = useState<ResultState>({ kind: "empty" });
   const [question, setQuestion] = useState(() => loadDraftQuestion());
   const [recent, setRecent] = useState<string[]>(() => loadRecentQuestions());
+  const savedDecisions = useSavedDecisions();
   /** After the first answer, the ask panel moves under the table and folds into a bar. */
   const [answered, setAnswered] = useState(false);
   const [askOpen, setAskOpen] = useState(true);
@@ -292,6 +294,9 @@ export function App({ loadMembers = loadCouncil, engine = councilEngine }: Props
               onCancel={cancel}
               {...(restored ? { restored } : {})}
               headingRef={resultsHeading}
+              renderSave={(content) => (
+                <SaveDecisionButton content={content} state={savedDecisions} />
+              )}
             />
           ) : null}
 
@@ -313,6 +318,10 @@ export function App({ loadMembers = loadCouncil, engine = councilEngine }: Props
               <span className="muted">Examples and the full form open here.</span>
             </div>
           ) : null}
+          <SavedDecisions
+            state={savedDecisions}
+            council={councilState.kind === "ready" ? councilState.council : undefined}
+          />
         </main>
       </div>
       <p className="sr-only" role="status" aria-live="polite" data-testid="cancel-status">

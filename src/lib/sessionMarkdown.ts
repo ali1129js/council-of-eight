@@ -1,10 +1,14 @@
 import { tally, type Answer } from "./answer";
 import type { Council } from "./council";
+import { SOURCE_LABEL, type AnswerSource } from "./engine";
 
 export interface SessionMarkdownInput {
   question?: string | undefined;
   answer: Answer | null;
   members?: Council["members"] | undefined;
+  /** Added by saved decisions, so the export keeps the source and the education disclaimer. */
+  source?: AnswerSource;
+  savedAt?: string;
 }
 
 /** Escapes heading-breaking newlines and leading markdown control characters in inline text. */
@@ -20,6 +24,8 @@ export function formatSessionMarkdown({
   question,
   answer,
   members = [],
+  source,
+  savedAt,
 }: SessionMarkdownInput): string {
   const cleanQuestion = question?.trim() ? escapeMarkdownInline(question) : "Council Session";
   if (!answer) {
@@ -49,6 +55,16 @@ export function formatSessionMarkdown({
     lines.push(`### ${label} — ${vote.stance}`, "", vote.reason, "");
   }
 
+  if (source) {
+    if (savedAt) lines.push("Saved: " + savedAt, "");
+    lines.push("Source: " + SOURCE_LABEL[source], "");
+    lines.push(
+      "Each vote is an AI interpretation of that investor's published principles. It is not a quote and not an endorsement.",
+      "",
+      "AI-generated education, not investment advice.",
+      "",
+    );
+  }
   return lines.join("\n");
 }
 
